@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report privately to **sebastian.rousseau@gmail.com**. Do not open a public issue for security-affecting reports.
+Report privately through [GitHub private vulnerability reporting](https://github.com/sebastienrousseau/rousseau-agent/security/advisories/new). Do not open a public issue for security-affecting reports.
 
 Include:
 

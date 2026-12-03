@@ -1027,7 +1027,7 @@ Every exported identifier carries a godoc comment. See
 
 The full policy, response SLAs, and trust model are in
 [`SECURITY.md`](./SECURITY.md). Report vulnerabilities privately to
-**sebastian.rousseau@gmail.com**; acknowledgement within 72 hours,
+[GitHub private reporting](https://github.com/sebastienrousseau/rousseau-agent/security/advisories/new); acknowledgement within 72 hours,
 triage within 7 days.
 
 ### Trust boundary
