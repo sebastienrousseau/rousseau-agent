@@ -15,6 +15,11 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+- **Security:** Go 1.26.11 everywhere (go.mod toolchain, every
+  `setup-go`, the three images' `golang:1.26.11-alpine3.24` builder base
+  and `MISE_GO`): GO-2026-6859 in net/http, reported by govulncheck, and
+  the go binary CVEs the image scan reports against 1.26.10, are fixed
+  in 1.26.11.
 - **Security:** the builder image's hashed Python tree
   (`docker/requirements-builder.txt`) floors `filelock >= 4.2.1`
   (GHSA-9vhv-jxww-xfm5, GHSA-567q-5qvw-pf92, GHSA-v4x8-3wr5-3wq8; it pinned
