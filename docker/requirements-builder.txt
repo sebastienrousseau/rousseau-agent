@@ -5,7 +5,7 @@
 # top-level pin (pre-commit, semgrep), regenerate the whole file:
 #
 #   printf 'pre-commit==X\nsemgrep==Y\nfilelock>=4.2.1\nvirtualenv>=21.14.13\ncertifi>=2026.10.19\n' > /tmp/req.in
-#   printf 'mcp>=1.30.0,<2\nopentelemetry-api>=1.45.1\nopentelemetry-sdk>=1.45.1\nopentelemetry-exporter-otlp-proto-http>=1.45.1\nopentelemetry-instrumentation-requests>=0.66b1\nopentelemetry-instrumentation-threading>=0.66b1\n' > /tmp/overrides.txt
+#   printf 'mcp>=1.30.0,<2\nopentelemetry-api>=1.45.1\nopentelemetry-sdk>=1.45.1\nopentelemetry-exporter-otlp-proto-http>=1.45.1\nopentelemetry-instrumentation-requests>=0.66b1\nopentelemetry-instrumentation-threading>=0.66b1\nwcmatch>=11.2,<12\n' > /tmp/overrides.txt
 #   uv pip compile --generate-hashes --python-version 3.12 \
 #     --python-platform x86_64-manylinux_2_39 --no-header \
 #     --annotation-style line --override /tmp/overrides.txt \
@@ -23,6 +23,9 @@
 # GHSA-rwrf-2pqf-9j8j, GHSA-w4fh-qvv9-3v23, fixed in 1.30.0) and the
 # opentelemetry ~=1.37.0 family (GHSA-xcq7-p3pf-p88h, fixed in 1.45.1).
 # mcp stays below 2.0, the API semgrep's MCP server was written against.
+# semgrep also pins wcmatch~=8.3, below GHSA-53pm-wgxf-c6qf (fixed in
+# 11.2); wcmatch is held below 12, the release Dependabot proposed, and
+# semgrep's --exclude and .semgrepignore globbing was checked on it.
 # pip would reject semgrep's metadata against these, hence --no-deps in
 # the Dockerfile: this file is the complete, resolved tree. Checked with
 # semgrep 1.183.0: a scan, a traced scan and `semgrep mcp -t stdio`
@@ -1100,10 +1103,10 @@ virtualenv==21.15.2 \
     --hash=sha256:dbd886e6e5689eb4dde6a9bbc478ad14b4fc8ed0852690d8273ccfb8c467f635 \
     --hash=sha256:fb8c62c7c328e0238061c721068f06b7bc6bd10f7a0f5987195cef1008837ee6
     # via pre-commit, -r req.in
-wcmatch==8.5.2 \
-    --hash=sha256:17d3ad3758f9d0b5b4dedc770b65420d4dac62e680229c287bf24c9db856a478 \
-    --hash=sha256:a70222b86dea82fb382dd87b73278c10756c138bd6f8f714e2183128887b9eb2
-    # via semgrep
+wcmatch==11.2 \
+    --hash=sha256:1605bde546fbde4c063628c7d89eda486909fd4337e51d73a873987fbcb2554c \
+    --hash=sha256:952bab83c75c233836007a69550a3a8753cf06964c1eb3b84ff11ad5bff1c272
+    # via semgrep, --override overrides.txt
 wrapt==2.5.2 \
     --hash=sha256:01ace38a377198e0b981b027a46cbdb5502d0123bd39c1a0f60a83a5eab7698e \
     --hash=sha256:035cd71e2aadfc0ad366ab4785b49e62093370885ea4b527b61b308b7a92ff14 \
