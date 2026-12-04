@@ -15,6 +15,18 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+- **Security:** the builder image's Python tree moves `wcmatch` 8.5.2
+  to 11.2 (GHSA-53pm-wgxf-c6qf) through one more lock override, since
+  semgrep pins `wcmatch~=8.3`; semgrep's exclude globbing works on it.
+- **Security:** the full runtime image moves to `node:22-alpine`
+  22.23.5 (Dependabot #281), and the Go AWS SDK, smithy-go and pgx/v5
+  take Dependabot's patch releases (#272, #273, #275, #276, #277), as do
+  six GitHub Actions (#283).
+- **MCP:** `glama.json` and the Glama score badge describe `rousseau
+  mcp` (4 read-only tools) ahead of its Glama listing.
+- **CI:** the monthly dotfiles pin job pushes its bump branch and
+  reports it in the job summary instead of failing on `gh pr create`,
+  which the repository does not allow GitHub Actions to run.
 - **Security:** Go 1.26.11 everywhere (go.mod toolchain, every
   `setup-go`, the three images' `golang:1.26.11-alpine3.24` builder base
   and `MISE_GO`): GO-2026-6859 in net/http, reported by govulncheck, and
