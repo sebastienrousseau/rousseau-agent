@@ -15,6 +15,8 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+### v0.0.18
+
 - **Security:** `golang.org/x/net` moves from v0.60.0 to v0.63.0
   (GO-2026-6866, GO-2026-6860, in its html package) and
   `golang.org/x/crypto` from v0.58.0 to v0.60.0 (GO-2026-5932, its
@@ -98,6 +100,7 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   so their `.grype.yaml` exceptions go. Its undici 6.29.0 is still
   affected and no npm release bundles 6.29.1 yet: `.grype.yaml` scopes
   that one advisory to npm's bundled copy until one does.
+- Helm chart 0.0.6 tracks v0.0.18 (`appVersion: "v0.0.18"`).
 
 ### v0.0.17
 
