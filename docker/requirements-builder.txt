@@ -4,7 +4,7 @@
 # including transitive ones, must match a recorded SHA-256. To change a
 # top-level pin (pre-commit, semgrep), regenerate the whole file:
 #
-#   printf 'pre-commit==X\nsemgrep==Y\nfilelock>=4.2.1\nvirtualenv>=21.14.13\ncertifi>=2026.10.19\n' > /tmp/req.in
+#   printf 'pre-commit==X\nsemgrep==Y\nfilelock>=4.3.0\nvirtualenv>=21.14.13\ncertifi>=2026.10.19\n' > /tmp/req.in
 #   printf 'mcp>=1.30.0,<2\nopentelemetry-api>=1.45.1\nopentelemetry-sdk>=1.45.1\nopentelemetry-exporter-otlp-proto-http>=1.45.1\nopentelemetry-instrumentation-requests>=0.66b1\nopentelemetry-instrumentation-threading>=0.66b1\nwcmatch>=11.2,<12\n' > /tmp/overrides.txt
 #   uv pip compile --generate-hashes --python-version 3.12 \
 #     --python-platform x86_64-manylinux_2_39 --no-header \
@@ -15,8 +15,9 @@
 #
 # The three floors keep advised releases out of pre-commit's tree: filelock
 # GHSA-9vhv-jxww-xfm5, GHSA-567q-5qvw-pf92 and GHSA-v4x8-3wr5-3wq8 (fixed in
-# 4.2.1), virtualenv GHSA-cx6f-vjhg-g3cc (fixed in 21.14.13) and certifi
-# PYSEC-2026-4320 (fixed in 2026.10.19).
+# 4.2.1) and the 30 advisories fixed by 4.3.0, virtualenv
+# GHSA-cx6f-vjhg-g3cc (fixed in 21.14.13) and certifi PYSEC-2026-4320
+# (fixed in 2026.10.19).
 #
 # The overrides replace semgrep's own exact pins, which every release up
 # to 1.183.0 keeps: mcp==1.29.0 (GHSA-84m7-p3x7-pcfv, GHSA-5h93-6whr-6q8j,
@@ -420,9 +421,9 @@ face==26.0.1 \
     --hash=sha256:8183d94bc248baaea855a9f8445f97a22a9988908e60abddccc6e251da77c4c6 \
     --hash=sha256:ab0a83c37c9789dce658a67a9a80eafaa113c9ec37c5a9d950ff5480542a062d
     # via glom
-filelock==4.2.6 \
-    --hash=sha256:ee7af8ede36dcaf12e1016d9f7c3a63ecd5497d46f85dab21b8c779b8f944e97 \
-    --hash=sha256:fd7d4fca497bf3e3d0945a13261f8e684f2aef12ce7cf76aef26e13bf7388b88
+filelock==4.3.2 \
+    --hash=sha256:02a8801bc6b2a80921bf3d7895c63084d53bae2a3c86783adce5ae2b89a1825b \
+    --hash=sha256:4f0a21c70447782453c06bb20a9863ee385ead1abaef22049af79289496851b3
     # via python-discovery, virtualenv, -r req.in
 glom==25.12.0 \
     --hash=sha256:1ae7da88be3693df40ad27bdf57a765a55c075c86c971bcddd67927403eb0069 \

@@ -15,6 +15,10 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+- **Security:** the builder image's hashed Python tree moves filelock
+  from 4.2.6 to 4.3.2, outside the 30 advisories published against it
+  on 2026-12-05 (fixed in 4.2.12 and 4.3.0). The recipe's floor rises
+  to `filelock>=4.3.0`; nothing else in the resolved tree changes.
 - **Security:** the full runtime image no longer installs Alpine's
   `python3`, `py3-pip`, `pipx` or `sqlite-dev`. They carried High
   findings with no fixed release (python3 3.14.10-r2 CVE-2026-119170;
