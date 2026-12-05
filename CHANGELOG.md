@@ -19,12 +19,21 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   `python3`, `py3-pip`, `pipx` or `sqlite-dev`. They carried High
   findings with no fixed release (python3 3.14.10-r2 CVE-2026-119170;
   sqlite 3.53.4-r0 CVE-2026-119586, CVE-2026-119379, CVE-2026-119374,
-  CVE-2026-119373) and nothing in the image needs them: the daemon's
+  CVE-2026-119373) and nothing in the image needs them. `gpg` links
+  the sqlite library itself, so `sqlite-libs` stays, pinned to edge's
+  3.54.1-r0, which fixes the three library CVEs; the daemon's
   SQLite is `modernc.org/sqlite` inside the static binary, and the
   agent's Python is the mise-managed `python@3.12`, which keeps its own
   pip but is now built without the `sqlite3` module. The `sqlite3`
   command-line tool is gone from the image too; run the SQL in
   `docs/compliance/` on the host against the state volume.
+- **Security:** the full runtime image moves npm to 12.2.3, which
+  bundles the fixed undici 6.29.1, so the undici replacement step goes.
+  npm's bundled tar moves in place from 7.5.22 to 7.5.24
+  (GHSA-ph3c-p786-j4rp), the newest release npm's `^7.5.22` range
+  accepts, checked against a recorded SHA-256. The 20 tar advisories
+  fixed only in tar 8.x are recorded in `.grype.yaml`, scoped to npm's
+  own copy, until an npm release bundles tar 8.
 - **Security:** the builder image's Python tree moves `wcmatch` 8.5.2
   to 11.2 (GHSA-53pm-wgxf-c6qf) through one more lock override, since
   semgrep pins `wcmatch~=8.3`; semgrep's exclude globbing works on it.

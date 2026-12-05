@@ -80,6 +80,13 @@ FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d
 # the agent's Python is the mise-managed python@3.12, which has its
 # own pip. That interpreter is now built without the sqlite3 module.
 #
+# sqlite-libs comes from Alpine edge, pinned. gpg links libsqlite3
+# itself, so the library stays while gnupg does, and 3.24's 3.53.4-r0
+# carries High findings with no fixed 3.24 release (CVE-2026-119379,
+# CVE-2026-119374, CVE-2026-119373). Edge's 3.54.1-r0 has the fix and
+# depends on nothing but musl. Drop this line, and its repository,
+# once a v3.24 sqlite-libs at or above 3.54.0 ships.
+#
 # APK_REFRESH changes once a day (CI passes the UTC date). Referencing
 # it in this RUN makes BuildKit re-run the upgrade instead of serving
 # the layer from the build cache, which otherwise froze the base
@@ -109,6 +116,10 @@ RUN echo "apk refresh: ${APK_REFRESH}" \
       bzip2-dev \
       ncurses-dev \
       readline-dev \
+ && apk add --no-cache \
+      --repository=https://dl-cdn.alpinelinux.org/alpine/edge/main \
+      'sqlite-libs=3.54.1-r0' \
+ && apk info -e 'sqlite-libs=3.54.1-r0' \
  && rm -rf /var/cache/apk/*
 # gnupg lets `git commit -S` verify signatures and the container's
 # git flows call out to whatever key material the operator mounts
@@ -128,27 +139,30 @@ RUN echo "apk refresh: ${APK_REFRESH}" \
 # npm itself is upgraded first: the copy bundled with the node base
 # image carries vulnerable dependencies (brace-expansion, pacote,
 # sigstore, ip-address, picomatch) that fail the image's CVE gate.
-ARG NPM_VERSION=12.2.1
+ARG NPM_VERSION=12.2.3
 RUN npm install -g npm@${NPM_VERSION} && npm --version
-# npm 12.2.1, the latest release, still bundles undici 6.29.0
-# (GHSA-qrxm-fqhp-jwvm, GHSA-2m5v-pch6-74hx). Its requirer asks for
-# ^6.25.0, so the 6.29.1 patch release replaces the bundled copy in place,
-# from the registry tarball checked against the SHA-256 recorded here.
-# Drop this step once an npm release bundles undici >= 6.29.1.
-ARG NPM_UNDICI_VERSION=6.29.1
-ARG NPM_UNDICI_SHA256=29c4b8e0b2d86cb8795571c1959012ce057a14ecfd34858335f47c31e770a04f
+# npm 12.2.3, the latest release, bundles tar 7.5.22. Its requirer asks
+# for ^7.5.22, so the 7.5.24 patch release (GHSA-ph3c-p786-j4rp)
+# replaces the bundled copy in place, from the registry tarball checked
+# against the SHA-256 recorded here; 7.5.24 needs the same dependency
+# ranges, which npm's bundled copies satisfy. The advisories fixed only
+# in tar 8.x are in .grype.yaml. Drop this step once an npm release
+# bundles tar >= 7.5.24.
+ARG NPM_TAR_VERSION=7.5.24
+ARG NPM_TAR_SHA256=c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6
 RUN set -eu; \
-    dest="$(npm root -g)/npm/node_modules/undici"; \
+    dest="$(npm root -g)/npm/node_modules/tar"; \
     test -f "$dest/package.json"; \
     tmp=$(mktemp -d); \
-    curl -fsSL -o "$tmp/undici.tgz" \
-      "https://registry.npmjs.org/undici/-/undici-${NPM_UNDICI_VERSION}.tgz"; \
-    echo "${NPM_UNDICI_SHA256}  $tmp/undici.tgz" | sha256sum -c -; \
+    curl -fsSL -o "$tmp/tar.tgz" \
+      "https://registry.npmjs.org/tar/-/tar-${NPM_TAR_VERSION}.tgz"; \
+    echo "${NPM_TAR_SHA256}  $tmp/tar.tgz" | sha256sum -c -; \
     rm -rf "$dest"; mkdir -p "$dest"; \
-    tar -xzf "$tmp/undici.tgz" -C "$dest" --strip-components=1; \
+    tar -xzf "$tmp/tar.tgz" -C "$dest" --strip-components=1; \
     rm -rf "$tmp"; \
-    grep -q "\"version\": \"${NPM_UNDICI_VERSION}\"" "$dest/package.json"; \
-    npm --version
+    grep -q "\"version\": \"${NPM_TAR_VERSION}\"" "$dest/package.json"; \
+    npm --version; \
+    npm pack --dry-run --json npm@${NPM_VERSION} >/dev/null
 ARG PNPM_VERSION=12.15.0
 RUN npm install -g pnpm@${PNPM_VERSION} && pnpm --version
 
