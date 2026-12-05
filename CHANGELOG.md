@@ -15,6 +15,12 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+- **Security:** `golang.org/x/net` moves from v0.60.0 to v0.63.0
+  (GO-2026-6866, GO-2026-6860, in its html package) and
+  `golang.org/x/crypto` from v0.58.0 to v0.60.0 (GO-2026-5932, its
+  openpgp package). govulncheck found neither reachable from rousseau's
+  code; both are moved so no affected version resolves. x/sync, x/sys,
+  x/term and x/text follow.
 - **Security:** the builder image's hashed Python tree moves filelock
   from 4.2.6 to 4.3.2, outside the 30 advisories published against it
   on 2026-12-05 (fixed in 4.2.12 and 4.3.0). The recipe's floor rises
