@@ -356,8 +356,13 @@ stateless revision **2026-07-28**, and both fall back to the
 `initialize` handshake (2025-11-25 down to 2024-11-05) for older peers.
 
 **Server** (`internal/mcp`, `rousseau mcp`) speaks JSON-RPC 2.0 over
-stdio and exposes the daemon's tools and sessions to any MCP-capable
-client — Claude Desktop, IDE extensions, or another agent. It answers
+stdio and exposes the daemon's recorded sessions and cron jobs to any
+MCP-capable client (Claude Desktop, IDE extensions, or another agent)
+through four read-only tools: `rousseau_search_sessions`,
+`rousseau_list_sessions`, `rousseau_read_session` and
+`rousseau_cron_list`. Each declares its behaviour annotations and an
+output schema, and returns `structuredContent` beside its text. It
+starts with no configuration or credentials. It answers
 `server/discover`, serves 2026-07-28 requests without `initialize`, and
 negotiates the newest shared revision for clients that still send
 `initialize`. The protocol

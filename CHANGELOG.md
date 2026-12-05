@@ -29,6 +29,9 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   example for each argument, and how it fails. Tool names, argument names
   and text output are unchanged; `tool_docs_test.go` holds each tool
   to this and checks each structured result against its schema.
+- **Docs:** the README said `rousseau mcp` exposes the daemon's tools;
+  it exposes recorded sessions and cron jobs, and now says so and
+  names the four tools.
 - **Security:** the builder image's hashed Python tree moves filelock
   from 4.2.6 to 4.3.2, outside the 30 advisories published against it
   on 2026-12-05 (fixed in 4.2.12 and 4.3.0). The recipe's floor rises
