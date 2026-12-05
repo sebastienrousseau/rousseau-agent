@@ -40,8 +40,8 @@ func TestServer_InitializeAndToolsList(t *testing.T) {
 		Name:        "echo",
 		Description: "echo back",
 		InputSchema: json.RawMessage(`{"type":"object"}`),
-		Handler: func(_ context.Context, args json.RawMessage) ([]Content, error) {
-			return TextContent(string(args)), nil
+		Handler: func(_ context.Context, args json.RawMessage) (Result, error) {
+			return TextResult(string(args)), nil
 		},
 	})
 
@@ -60,14 +60,14 @@ func TestServer_ToolsCall_HappyPath(t *testing.T) {
 	s := NewServer("rousseau-test", "0.0.0", silentLogger())
 	s.MustRegister(ToolSpec{
 		Name: "greet",
-		Handler: func(_ context.Context, args json.RawMessage) ([]Content, error) {
+		Handler: func(_ context.Context, args json.RawMessage) (Result, error) {
 			var in struct {
 				Name string `json:"name"`
 			}
 			if err := json.Unmarshal(args, &in); err != nil {
-				return nil, err
+				return Result{}, err
 			}
-			return TextContent("hello " + in.Name), nil
+			return TextResult("hello " + in.Name), nil
 		},
 	})
 	params, _ := json.Marshal(ToolsCallParams{Name: "greet", Arguments: json.RawMessage(`{"name":"seb"}`)}) //nolint:errcheck // trusted static input
@@ -84,8 +84,8 @@ func TestServer_ToolsCall_HandlerErrorReturnsIsError(t *testing.T) {
 	s := NewServer("rousseau-test", "0.0.0", silentLogger())
 	s.MustRegister(ToolSpec{
 		Name: "bad",
-		Handler: func(_ context.Context, _ json.RawMessage) ([]Content, error) {
-			return nil, errors.New("boom")
+		Handler: func(_ context.Context, _ json.RawMessage) (Result, error) {
+			return Result{}, errors.New("boom")
 		},
 	})
 	params, _ := json.Marshal(ToolsCallParams{Name: "bad"}) //nolint:errcheck // trusted static input
@@ -161,8 +161,8 @@ func TestServer_MustRegisterPanicsOnDuplicate(t *testing.T) {
 
 func TestServer_ConcurrentServe(t *testing.T) {
 	s := NewServer("t", "0", silentLogger())
-	s.MustRegister(ToolSpec{Name: "ok", Handler: func(_ context.Context, _ json.RawMessage) ([]Content, error) {
-		return TextContent("ok"), nil
+	s.MustRegister(ToolSpec{Name: "ok", Handler: func(_ context.Context, _ json.RawMessage) (Result, error) {
+		return TextResult("ok"), nil
 	}})
 	var wg sync.WaitGroup
 	for i := 0; i < 4; i++ {
@@ -178,5 +178,5 @@ func TestServer_ConcurrentServe(t *testing.T) {
 }
 
 func dummyHandler() Handler {
-	return func(context.Context, json.RawMessage) ([]Content, error) { return nil, nil }
+	return func(context.Context, json.RawMessage) (Result, error) { return Result{}, nil }
 }

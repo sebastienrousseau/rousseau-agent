@@ -12,20 +12,30 @@ import (
 )
 
 // Handler processes one tool call. Handlers own their arguments'
-// unmarshalling and return either a slice of Content blocks or an
-// error. Errors are surfaced back to the host as a tool result with
-// isError=true — MCP hosts expect tool failures to flow through the
-// content channel, not the JSON-RPC error channel.
-type Handler func(ctx context.Context, args json.RawMessage) ([]Content, error)
+// unmarshalling and return either a Result or an error. Errors are
+// surfaced back to the host as a tool result with isError=true — MCP
+// hosts expect tool failures to flow through the content channel, not
+// the JSON-RPC error channel.
+type Handler func(ctx context.Context, args json.RawMessage) (Result, error)
+
+// Result is a successful tool call: the content blocks shown to the
+// host and, for a tool with an OutputSchema, the JSON object that
+// conforms to it.
+type Result struct {
+	Content    []Content
+	Structured any
+}
 
 // ToolSpec bundles a tool advertised to the host with the handler that
-// serves it. Description and InputSchema are surfaced verbatim to
-// tools/list.
+// serves it. Description, InputSchema, OutputSchema and Annotations
+// are surfaced verbatim to tools/list.
 type ToolSpec struct {
-	Name        string
-	Description string
-	InputSchema json.RawMessage
-	Handler     Handler
+	Name         string
+	Description  string
+	InputSchema  json.RawMessage
+	OutputSchema json.RawMessage
+	Annotations  *ToolAnnotations
+	Handler      Handler
 }
 
 // Server is a stdio MCP server. Register tools before Serve.
@@ -186,9 +196,11 @@ func (s *Server) handleToolsList(env Envelope) *Envelope {
 	for _, name := range s.order {
 		t := s.tools[name]
 		tools = append(tools, Tool{
-			Name:        t.Name,
-			Description: t.Description,
-			InputSchema: t.InputSchema,
+			Name:         t.Name,
+			Description:  t.Description,
+			InputSchema:  t.InputSchema,
+			OutputSchema: t.OutputSchema,
+			Annotations:  t.Annotations,
 		})
 	}
 	s.mu.RUnlock()
@@ -206,7 +218,7 @@ func (s *Server) handleToolsCall(ctx context.Context, env Envelope) *Envelope {
 	if !ok {
 		return errorResponse(env.ID, CodeToolNotFound, "unknown tool: "+params.Name)
 	}
-	content, err := spec.Handler(ctx, params.Arguments)
+	res, err := spec.Handler(ctx, params.Arguments)
 	if err != nil {
 		s.logger.Warn("mcp.tool_error", slog.String("tool", params.Name), slog.String("err", err.Error()))
 		return okResponse(env.ID, ToolsCallResult{
@@ -214,10 +226,10 @@ func (s *Server) handleToolsCall(ctx context.Context, env Envelope) *Envelope {
 			IsError: true,
 		})
 	}
-	if content == nil {
-		content = []Content{}
+	if res.Content == nil {
+		res.Content = []Content{}
 	}
-	return okResponse(env.ID, ToolsCallResult{Content: content})
+	return okResponse(env.ID, ToolsCallResult{Content: res.Content, StructuredContent: res.Structured})
 }
 
 // okResponse builds a Result envelope with the given payload.
@@ -242,4 +254,10 @@ func errorResponse(id json.RawMessage, code int, msg string) *Envelope {
 // a single text block.
 func TextContent(text string) []Content {
 	return []Content{{Type: "text", Text: text}}
+}
+
+// TextResult is a Result holding a single text block and no structured
+// content.
+func TextResult(text string) Result {
+	return Result{Content: TextContent(text)}
 }

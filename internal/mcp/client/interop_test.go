@@ -25,8 +25,8 @@ func TestMain(m *testing.M) {
 		s.MustRegister(mcp.ToolSpec{
 			Name:        "echo",
 			InputSchema: json.RawMessage(`{"type":"object"}`),
-			Handler: func(_ context.Context, args json.RawMessage) ([]mcp.Content, error) {
-				return mcp.TextContent(string(args)), nil
+			Handler: func(_ context.Context, args json.RawMessage) (mcp.Result, error) {
+				return mcp.TextResult(string(args)), nil
 			},
 		})
 		if err := s.Serve(context.Background(), os.Stdin, os.Stdout); err != nil {

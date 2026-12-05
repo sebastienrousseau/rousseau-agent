@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/sebastienrousseau/rousseau-agent/internal/model"
 	"github.com/sebastienrousseau/rousseau-agent/internal/state"
@@ -105,175 +106,242 @@ func RegisterRousseauTools(s *Server, be SessionsBackend) {
 	s.MustRegister(cronListTool(be))
 }
 
+// readOnlyTool is the annotation every rousseau tool carries: each one
+// reads the local session or cron store and changes nothing, so a
+// repeated call is safe and nothing outside the store is reached.
+func readOnlyTool(title string) *ToolAnnotations {
+	return &ToolAnnotations{Title: title, ReadOnlyHint: true, IdempotentHint: true}
+}
+
 // -- search_sessions ---------------------------------------------------
+
+// searchHitOut is one rousseau_search_sessions hit.
+type searchHitOut struct {
+	SessionID string    `json:"sessionId"`
+	Title     string    `json:"title"`
+	Snippet   string    `json:"snippet"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	Rank      float64   `json:"rank"`
+}
+
+// searchOut is the structured result of rousseau_search_sessions.
+type searchOut struct {
+	Hits []searchHitOut `json:"hits"`
+}
 
 func searchSessionsTool(be SessionsBackend) ToolSpec {
 	return ToolSpec{
-		Name:        "rousseau_search_sessions",
-		Description: "Full-text search across every recorded rousseau session. Uses SQLite FTS5 syntax (phrases in double quotes, AND/OR/NOT, prefix wildcards).",
-		InputSchema: mustSchema(map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"query": map[string]any{"type": "string", "description": "FTS5 query"},
-				"limit": limitSchema("Cap hits returned."),
-			},
-			"required": []string{"query"},
-		}),
-		Handler: func(ctx context.Context, args json.RawMessage) ([]Content, error) {
-			var in struct {
-				Query string `json:"query"`
-				Limit int    `json:"limit"`
-			}
-			if err := json.Unmarshal(args, &in); err != nil {
-				return nil, fmt.Errorf("parse args: %w", err)
-			}
-			if strings.TrimSpace(in.Query) == "" {
-				return nil, errors.New("query is required")
-			}
-			hits, err := be.Search(ctx, in.Query, sqlitestore.SearchOptions{Limit: sqlitestore.ClampSearchLimit(in.Limit)})
-			if err != nil {
-				return nil, err
-			}
-			if len(hits) == 0 {
-				return TextContent("(no matches)"), nil
-			}
-			var sb strings.Builder
-			for _, h := range hits {
-				fmt.Fprintf(&sb, "session %s (rank %.2f)\n    title:   %s\n    snippet: %s\n\n",
-					h.SessionID, h.Rank, h.Title, h.Snippet)
-			}
-			return TextContent(strings.TrimSpace(sb.String())), nil
-		},
+		Name:         "rousseau_search_sessions",
+		Description:  searchSessionsDescription,
+		InputSchema:  searchSessionsInput,
+		OutputSchema: searchSessionsOutput,
+		Annotations:  readOnlyTool("Search sessions"),
+		Handler:      searchSessions(be),
+	}
+}
+
+func searchSessions(be SessionsBackend) Handler {
+	return func(ctx context.Context, args json.RawMessage) (Result, error) {
+		var in struct {
+			Query string `json:"query"`
+			Limit int    `json:"limit"`
+		}
+		if err := json.Unmarshal(args, &in); err != nil {
+			return Result{}, fmt.Errorf("parse args: %w", err)
+		}
+		if strings.TrimSpace(in.Query) == "" {
+			return Result{}, errors.New("query is required")
+		}
+		hits, err := be.Search(ctx, in.Query, sqlitestore.SearchOptions{Limit: sqlitestore.ClampSearchLimit(in.Limit)})
+		if err != nil {
+			return Result{}, err
+		}
+		out := searchOut{Hits: make([]searchHitOut, 0, len(hits))}
+		var sb strings.Builder
+		for _, h := range hits {
+			out.Hits = append(out.Hits, searchHitOut(h))
+			fmt.Fprintf(&sb, "session %s (rank %.2f)\n    title:   %s\n    snippet: %s\n\n",
+				h.SessionID, h.Rank, h.Title, h.Snippet)
+		}
+		return structured(sb.String(), "(no matches)", out), nil
 	}
 }
 
 // -- list_sessions -----------------------------------------------------
 
+// sessionSummaryOut is one rousseau_list_sessions row.
+type sessionSummaryOut struct {
+	ID           string `json:"id"`
+	Title        string `json:"title"`
+	MessageCount int    `json:"messageCount"`
+	UpdatedAt    string `json:"updatedAt"`
+}
+
+// listOut is the structured result of rousseau_list_sessions.
+type listOut struct {
+	Sessions []sessionSummaryOut `json:"sessions"`
+}
+
 func listSessionsTool(be SessionsBackend) ToolSpec {
 	return ToolSpec{
-		Name:        "rousseau_list_sessions",
-		Description: "List rousseau sessions newest-first.",
-		InputSchema: mustSchema(map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"limit": limitSchema("Cap rows returned."),
-			},
-		}),
-		Handler: func(ctx context.Context, args json.RawMessage) ([]Content, error) {
-			var in struct {
-				Limit int `json:"limit"`
-			}
-			_ = json.Unmarshal(args, &in) //nolint:errcheck // arguments are optional; zero-value default is acceptable
-			// Store.List treats limit <= 0 as "every session"; the tool
-			// never asks for that.
-			hits, err := be.List(ctx, sqlitestore.ClampSearchLimit(in.Limit))
-			if err != nil {
-				return nil, err
-			}
-			if len(hits) == 0 {
-				return TextContent("(no sessions)"), nil
-			}
-			var sb strings.Builder
-			for _, h := range hits {
-				fmt.Fprintf(&sb, "%s  %s  msgs=%d  updated=%s\n", h.ID, h.Title, h.MessageCount, h.UpdatedAt)
-			}
-			return TextContent(strings.TrimSpace(sb.String())), nil
-		},
+		Name:         "rousseau_list_sessions",
+		Description:  listSessionsDescription,
+		InputSchema:  listSessionsInput,
+		OutputSchema: listSessionsOutput,
+		Annotations:  readOnlyTool("List sessions"),
+		Handler:      listSessions(be),
+	}
+}
+
+func listSessions(be SessionsBackend) Handler {
+	return func(ctx context.Context, args json.RawMessage) (Result, error) {
+		var in struct {
+			Limit int `json:"limit"`
+		}
+		_ = json.Unmarshal(args, &in) //nolint:errcheck // arguments are optional; zero-value default is acceptable
+		// Store.List treats limit <= 0 as "every session"; the tool
+		// never asks for that.
+		rows, err := be.List(ctx, sqlitestore.ClampSearchLimit(in.Limit))
+		if err != nil {
+			return Result{}, err
+		}
+		out := listOut{Sessions: make([]sessionSummaryOut, 0, len(rows))}
+		var sb strings.Builder
+		for _, h := range rows {
+			out.Sessions = append(out.Sessions, sessionSummaryOut(h))
+			fmt.Fprintf(&sb, "%s  %s  msgs=%d  updated=%s\n", h.ID, h.Title, h.MessageCount, h.UpdatedAt)
+		}
+		return structured(sb.String(), "(no sessions)", out), nil
 	}
 }
 
 // -- read_session ------------------------------------------------------
 
+// messageOut is one message of a rousseau_read_session transcript.
+type messageOut struct {
+	Index int    `json:"index"`
+	Role  string `json:"role"`
+	Text  string `json:"text"`
+}
+
+// sessionOut is the structured result of rousseau_read_session.
+type sessionOut struct {
+	ID           string       `json:"id"`
+	Title        string       `json:"title"`
+	CreatedAt    time.Time    `json:"createdAt"`
+	UpdatedAt    time.Time    `json:"updatedAt"`
+	MessageCount int          `json:"messageCount"`
+	Messages     []messageOut `json:"messages"`
+}
+
 func readSessionTool(be SessionsBackend) ToolSpec {
 	return ToolSpec{
-		Name:        "rousseau_read_session",
-		Description: "Return the full transcript of a rousseau session by id.",
-		InputSchema: mustSchema(map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"id": map[string]any{"type": "string", "description": "Session id"},
-			},
-			"required": []string{"id"},
-		}),
-		Handler: func(ctx context.Context, args json.RawMessage) ([]Content, error) {
-			var in struct {
-				ID string `json:"id"`
-			}
-			if err := json.Unmarshal(args, &in); err != nil {
-				return nil, err
-			}
-			if in.ID == "" {
-				return nil, errors.New("id is required")
-			}
-			s, err := be.Load(ctx, in.ID)
-			if err != nil {
-				return nil, err
-			}
-			var sb strings.Builder
-			fmt.Fprintf(&sb, "id: %s\ntitle: %s\ncreated: %s\nupdated: %s\nmessages: %d\n\n",
-				s.ID, s.Title, s.CreatedAt, s.UpdatedAt, len(s.Messages))
-			for i, m := range s.Messages {
-				fmt.Fprintf(&sb, "[%d] %s\n", i, m.Role)
-				for _, c := range m.Content {
-					if c.Text != "" {
-						fmt.Fprintf(&sb, "    %s\n", c.Text)
-					}
+		Name:         "rousseau_read_session",
+		Description:  readSessionDescription,
+		InputSchema:  readSessionInput,
+		OutputSchema: readSessionOutput,
+		Annotations:  readOnlyTool("Read a session transcript"),
+		Handler:      readSession(be),
+	}
+}
+
+func readSession(be SessionsBackend) Handler {
+	return func(ctx context.Context, args json.RawMessage) (Result, error) {
+		var in struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal(args, &in); err != nil {
+			return Result{}, err
+		}
+		if in.ID == "" {
+			return Result{}, errors.New("id is required")
+		}
+		s, err := be.Load(ctx, in.ID)
+		if err != nil {
+			return Result{}, err
+		}
+		out := sessionOut{
+			ID: s.ID, Title: s.Title, CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
+			MessageCount: len(s.Messages), Messages: make([]messageOut, 0, len(s.Messages)),
+		}
+		var sb strings.Builder
+		fmt.Fprintf(&sb, "id: %s\ntitle: %s\ncreated: %s\nupdated: %s\nmessages: %d\n\n",
+			s.ID, s.Title, s.CreatedAt, s.UpdatedAt, len(s.Messages))
+		for i, m := range s.Messages {
+			fmt.Fprintf(&sb, "[%d] %s\n", i, m.Role)
+			var texts []string
+			for _, c := range m.Content {
+				if c.Text != "" {
+					fmt.Fprintf(&sb, "    %s\n", c.Text)
+					texts = append(texts, c.Text)
 				}
 			}
-			return TextContent(sb.String()), nil
-		},
+			out.Messages = append(out.Messages, messageOut{Index: i, Role: string(m.Role), Text: strings.Join(texts, "\n")})
+		}
+		return Result{Content: TextContent(sb.String()), Structured: out}, nil
 	}
 }
 
 // -- cron_list ---------------------------------------------------------
 
+// cronJobOut is one rousseau_cron_list job.
+type cronJobOut struct {
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	Schedule  string     `json:"schedule"`
+	Prompt    string     `json:"prompt"`
+	DeliverTo string     `json:"deliverTo"`
+	Enabled   bool       `json:"enabled"`
+	CreatedAt time.Time  `json:"createdAt"`
+	LastRunAt *time.Time `json:"lastRunAt"`
+}
+
+// cronOut is the structured result of rousseau_cron_list.
+type cronOut struct {
+	Jobs []cronJobOut `json:"jobs"`
+}
+
 func cronListTool(be SessionsBackend) ToolSpec {
 	return ToolSpec{
-		Name:        "rousseau_cron_list",
-		Description: "List rousseau's scheduled cron jobs (name, schedule, prompt, delivery target).",
-		InputSchema: mustSchema(map[string]any{
-			"type":       "object",
-			"properties": map[string]any{},
-		}),
-		Handler: func(ctx context.Context, _ json.RawMessage) ([]Content, error) {
-			jobs, err := be.CronList(ctx)
-			if err != nil {
-				return nil, err
-			}
-			if len(jobs) == 0 {
-				return TextContent("(no jobs)"), nil
-			}
-			var sb strings.Builder
-			for _, j := range jobs {
-				status := "on"
-				if !j.Enabled {
-					status = "off"
-				}
-				fmt.Fprintf(&sb, "%s [%s] %s → %s  prompt=%q  deliver=%s\n",
-					j.Name, status, j.CronExpr, j.DeliverTo, j.Prompt, j.DeliverTo)
-			}
-			return TextContent(strings.TrimSpace(sb.String())), nil
-		},
+		Name:         "rousseau_cron_list",
+		Description:  cronListDescription,
+		InputSchema:  cronListInput,
+		OutputSchema: cronListOutput,
+		Annotations:  readOnlyTool("List scheduled cron jobs"),
+		Handler:      cronList(be),
 	}
 }
 
-// limitSchema is the JSON Schema of a session tool's limit argument;
-// the handlers clamp to the same bounds.
-func limitSchema(desc string) map[string]any {
-	return map[string]any{
-		"type":        "integer",
-		"minimum":     1,
-		"maximum":     sqlitestore.MaxSearchLimit,
-		"description": fmt.Sprintf("%s Default %d, at most %d.", desc, sqlitestore.DefaultSearchLimit, sqlitestore.MaxSearchLimit),
+func cronList(be SessionsBackend) Handler {
+	return func(ctx context.Context, _ json.RawMessage) (Result, error) {
+		jobs, err := be.CronList(ctx)
+		if err != nil {
+			return Result{}, err
+		}
+		out := cronOut{Jobs: make([]cronJobOut, 0, len(jobs))}
+		var sb strings.Builder
+		for _, j := range jobs {
+			out.Jobs = append(out.Jobs, cronJobOut{
+				ID: j.ID, Name: j.Name, Schedule: j.CronExpr, Prompt: j.Prompt, DeliverTo: j.DeliverTo,
+				Enabled: j.Enabled, CreatedAt: j.CreatedAt, LastRunAt: j.LastRunAt,
+			})
+			status := "on"
+			if !j.Enabled {
+				status = "off"
+			}
+			fmt.Fprintf(&sb, "%s [%s] %s → %s  prompt=%q  deliver=%s\n",
+				j.Name, status, j.CronExpr, j.DeliverTo, j.Prompt, j.DeliverTo)
+		}
+		return structured(sb.String(), "(no jobs)", out), nil
 	}
 }
 
-// mustSchema converts a JSON-Schema map to json.RawMessage. Panics on
-// programmer error; the schemas here are hand-written and safe.
-func mustSchema(v map[string]any) json.RawMessage {
-	b, err := json.Marshal(v)
-	if err != nil {
-		panic(err) //nolint:forbidigo // schemas are static hand-written maps; failure is a programmer error at package init
+// structured is a Result whose text block is text, trimmed, or empty
+// when there is nothing to show, beside the structured value out.
+func structured(text, empty string, out any) Result {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		text = empty
 	}
-	return b
+	return Result{Content: TextContent(text), Structured: out}
 }

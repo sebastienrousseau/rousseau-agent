@@ -23,8 +23,8 @@ func FuzzServe(f *testing.F) {
 		s := NewServer("rousseau-fuzz", "0.0.0", silentLogger())
 		s.MustRegister(ToolSpec{
 			Name: "echo",
-			Handler: func(context.Context, json.RawMessage) ([]Content, error) {
-				return TextContent(""), nil
+			Handler: func(context.Context, json.RawMessage) (Result, error) {
+				return TextResult(""), nil
 			},
 		})
 		// Ensure the input ends with a newline so the scanner sees a frame.

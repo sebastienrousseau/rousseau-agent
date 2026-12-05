@@ -21,6 +21,14 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   openpgp package). govulncheck found neither reachable from rousseau's
   code; both are moved so no affected version resolves. x/sync, x/sys,
   x/term and x/text follow.
+- **MCP:** the four `rousseau mcp` tools now carry behaviour
+  annotations (read-only, idempotent, closed-world) and an output
+  schema, and each call returns `structuredContent` that conforms to
+  it beside the unchanged text block. Every description says what the
+  tool returns field by field, when to use a sibling tool instead, an
+  example for each argument, and how it fails. Tool names, argument names
+  and text output are unchanged; `tool_docs_test.go` holds each tool
+  to this and checks each structured result against its schema.
 - **Security:** the builder image's hashed Python tree moves filelock
   from 4.2.6 to 4.3.2, outside the 30 advisories published against it
   on 2026-12-05 (fixed in 4.2.12 and 4.3.0). The recipe's floor rises
