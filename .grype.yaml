@@ -115,18 +115,20 @@ ignore:
       name: "python"
       location: "/home/rousseau/.local/share/mise/installs/python/**"
 
-  # npm 12.2.3 (the latest release, pinned in docker/Dockerfile) bundles
-  # tar inside its own node_modules. The Dockerfile moves that copy to
-  # 7.5.24, the newest release npm's ^7.5.22 range accepts; these 20
+  # npm 12.2.3 and pnpm 12.15.0 (pinned in docker/Dockerfile) each
+  # bundle tar inside their own node_modules. The Dockerfile moves both
+  # copies to 7.5.24, the newest release their ranges accept; these 20
   # advisories are fixed only in tar 8.0.0 (8.0.2 for
-  # GHSA-7c32-79xj-j3jp), a major version no npm release bundles yet.
-  # npm stays in the image because the agent uses it for JavaScript
-  # projects. Scoped to npm's bundled copy only, so a tar anywhere else
-  # in the image is still reported. Recorded on the owner's decision of
-  # 2026-12-05, the same one made for semantic-release-config.
+  # GHSA-7c32-79xj-j3jp), a major version neither bundles yet. npm and
+  # pnpm stay in the image because the agent uses them for JavaScript
+  # projects. Each rule is scoped to one bundled copy, so a tar anywhere
+  # else in the image is still reported. Recorded on the owner's
+  # decisions of 2026-12-05 (npm's copy, then pnpm's), the same choice
+  # made for semantic-release-config.
   #
-  # REMOVE WHEN: an npm release bundles tar >= 8.0.2 (bump NPM_VERSION
-  # in docker/Dockerfile and drop its tar replacement step).
+  # REMOVE WHEN: an npm or pnpm release bundles tar >= 8.0.2 (bump its
+  # version in docker/Dockerfile and drop that copy's rules and the
+  # tar replacement step's path).
   - vulnerability: "GHSA-25mm-r35j-6hgm"
     package:
       name: "tar"
@@ -207,3 +209,83 @@ ignore:
     package:
       name: "tar"
       location: "/usr/local/lib/node_modules/npm/node_modules/tar/**"
+  - vulnerability: "GHSA-25mm-r35j-6hgm"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-3wwj-8j6r-q339"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-4pf9-5fpx-xmr6"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-6wwr-g865-f46r"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-72fp-85cc-g945"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-7c32-79xj-j3jp"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-9239-v992-p74f"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-98v3-7xjr-fg83"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-9hmx-4f52-v64x"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-ffhw-4r4q-5cwv"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-gvrf-jx37-rjv5"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-hqgx-p3r3-2cfg"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-jmj2-9c5q-vw73"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-mhqm-9wj8-w7r4"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-mpg7-vg3p-wc3m"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-p96f-8xj2-g85p"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-qv2w-fc3h-pm27"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-rgjp-p5j7-w36x"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-wpwg-r92p-fjjh"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-xm6h-2993-3ch9"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"

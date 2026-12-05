@@ -7,7 +7,9 @@
 #
 # The container symlinks ~/.ssh and ~/.gnupg to the staging area
 # (see Dockerfile), so files copied here show up where SSH, git,
-# and GPG expect them inside the container.
+# and GPG expect them inside the container. The full image does not
+# install gpg (git signs with SSH there), so GPG files only matter to
+# an image that adds it.
 #
 # Install:
 #   install -m 0644 -D docker/host-keys.list.example \
@@ -29,7 +31,7 @@
 # Client config (aliases, per-host User/Port/IdentityFile). Optional.
 ~/.ssh/config
 
-# --- GPG (uncomment if you use gpg-based signing) ---
+# --- GPG (uncomment if you use gpg-based signing in an image with gpg) ---
 # GPG's keyring layout: pubring for public halves, trustdb for the web
 # of trust, private-keys-v1.d/*.key for secret halves. Copying only
 # the public ring lets the container verify signatures without carrying
