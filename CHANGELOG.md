@@ -15,6 +15,16 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+- **Security:** the full runtime image no longer installs Alpine's
+  `python3`, `py3-pip`, `pipx` or `sqlite-dev`. They carried High
+  findings with no fixed release (python3 3.14.10-r2 CVE-2026-119170;
+  sqlite 3.53.4-r0 CVE-2026-119586, CVE-2026-119379, CVE-2026-119374,
+  CVE-2026-119373) and nothing in the image needs them: the daemon's
+  SQLite is `modernc.org/sqlite` inside the static binary, and the
+  agent's Python is the mise-managed `python@3.12`, which keeps its own
+  pip but is now built without the `sqlite3` module. The `sqlite3`
+  command-line tool is gone from the image too; run the SQL in
+  `docs/compliance/` on the host against the state volume.
 - **Security:** the builder image's Python tree moves `wcmatch` 8.5.2
   to 11.2 (GHSA-53pm-wgxf-c6qf) through one more lock override, since
   semgrep pins `wcmatch~=8.3`; semgrep's exclude globbing works on it.

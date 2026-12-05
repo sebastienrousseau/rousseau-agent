@@ -62,17 +62,23 @@ FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d
 #
 # build-base + pkgconf + linux-headers + *-dev packages give us the
 # compilers and headers needed to build native extensions (pip wheels,
-# cargo builds, cgo, node-gyp). Python is baked in — it's the most
-# frequently invoked interpreter and the smallest of the "big three".
-# Every other language runtime (Go, Rust, Node versions, Ruby, PHP,
-# Lua, …) is installed on-demand via mise per repo, keyed off a
-# `.mise.toml` / `.tool-versions` file.
+# cargo builds, cgo, node-gyp). Python comes from mise (python@3.12
+# below), not apk. Every other language runtime (Go, Rust, Node
+# versions, Ruby, PHP, Lua, …) is installed on-demand via mise per
+# repo, keyed off a `.mise.toml` / `.tool-versions` file.
 # `apk upgrade` first: the base image carries whatever CVEs Alpine had
 # on its publication date, and this image is scanned on every build.
 #
 # fish was removed. bash is the shell contract Claude Code's Bash tool
 # expects, so a second interactive shell added attack surface and a
 # High-severity finding while serving nothing the daemon does.
+#
+# python3, py3-pip, pipx and sqlite-dev were removed for the same
+# reason: Alpine's python3 and sqlite packages carried High findings
+# with no fixed release, and nothing here needs them. The daemon's
+# SQLite is modernc.org/sqlite compiled into the static binary, and
+# the agent's Python is the mise-managed python@3.12, which has its
+# own pip. That interpreter is now built without the sqlite3 module.
 #
 # APK_REFRESH changes once a day (CI passes the UTC date). Referencing
 # it in this RUN makes BuildKit re-run the upgrade instead of serving
@@ -103,10 +109,6 @@ RUN echo "apk refresh: ${APK_REFRESH}" \
       bzip2-dev \
       ncurses-dev \
       readline-dev \
-      sqlite-dev \
-      python3 \
-      py3-pip \
-      pipx \
  && rm -rf /var/cache/apk/*
 # gnupg lets `git commit -S` verify signatures and the container's
 # git flows call out to whatever key material the operator mounts
