@@ -15,13 +15,57 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+- **Security:** the full runtime image no longer installs Alpine's
+  `python3`, `py3-pip`, `pipx` or `sqlite-dev`. They carried High
+  findings with no fixed release (python3 3.14.10-r2 CVE-2026-119170;
+  sqlite 3.53.4-r0 CVE-2026-119586, CVE-2026-119379, CVE-2026-119374,
+  CVE-2026-119373) and nothing in the image needs them. `gnupg` goes
+  too: Alpine's `gpg` links the sqlite library, and the image's git
+  config signs and verifies with SSH (`gpg.format=ssh`), so the image
+  no longer carries `sqlite-libs` at all. GPG keys copied in through
+  `host-keys.list` have no `gpg` to use them in this image; the daemon's
+  SQLite is `modernc.org/sqlite` inside the static binary, and the
+  agent's Python is the mise-managed `python@3.12`, which keeps its own
+  pip but is now built without the `sqlite3` module. The `sqlite3`
+  command-line tool is gone from the image too; run the SQL in
+  `docs/compliance/` on the host against the state volume.
+- **Security:** the full runtime image moves npm to 12.2.3, which
+  bundles the fixed undici 6.29.1, so the undici replacement step goes.
+  The tar copies bundled in npm and pnpm move in place from 7.5.22 to
+  7.5.24 (GHSA-ph3c-p786-j4rp), the newest release their ranges accept,
+  checked against a recorded SHA-256. The 20 tar advisories fixed only
+  in tar 8.x are recorded in `.grype.yaml`, scoped to those two bundled
+  copies, until npm and pnpm bundle tar 8.
+- **Security:** the builder image's Python tree moves `wcmatch` 8.5.2
+  to 11.2 (GHSA-53pm-wgxf-c6qf) through one more lock override, since
+  semgrep pins `wcmatch~=8.3`; semgrep's exclude globbing works on it.
+- **Security:** the full runtime image moves to `node:22-alpine`
+  22.23.5 (Dependabot #281), and the Go AWS SDK, smithy-go and pgx/v5
+  take Dependabot's patch releases (#272, #273, #275, #276, #277), as do
+  six GitHub Actions (#283).
+- **MCP:** `glama.json` and the Glama score badge describe `rousseau
+  mcp` (4 read-only tools) ahead of its Glama listing.
+- **CI:** the monthly dotfiles pin job pushes its bump branch and
+  reports it in the job summary instead of failing on `gh pr create`,
+  which the repository does not allow GitHub Actions to run.
+- **Security:** Go 1.26.11 everywhere (go.mod toolchain, every
+  `setup-go`, the three images' `golang:1.26.11-alpine3.24` builder base
+  and `MISE_GO`): GO-2026-6859 in net/http, reported by govulncheck, and
+  the go binary CVEs the image scan reports against 1.26.10, are fixed
+  in 1.26.11.
 - **Security:** the builder image's hashed Python tree
   (`docker/requirements-builder.txt`) floors `filelock >= 4.2.1`
   (GHSA-9vhv-jxww-xfm5, GHSA-567q-5qvw-pf92, GHSA-v4x8-3wr5-3wq8; it pinned
   4.0.12), `virtualenv >= 21.14.13` (GHSA-cx6f-vjhg-g3cc; it pinned 21.14.5)
   and `certifi >= 2026.10.19` (PYSEC-2026-4320; it pinned 2026.7.22), all
-  through pre-commit. `mcp` 1.29.0 and `opentelemetry-api` 1.37.0 stay:
-  every semgrep release up to 1.182.1 pins them exactly.
+  through pre-commit.
+- **Security:** the builder image's Python tree moves `mcp` 1.29.0 to
+  1.30.0 (GHSA-84m7-p3x7-pcfv, GHSA-5h93-6whr-6q8j, GHSA-rwrf-2pqf-9j8j,
+  GHSA-w4fh-qvv9-3v23) and the `opentelemetry` 1.37.0 family to 1.45.2
+  (GHSA-xcq7-p3pf-p88h). Every semgrep release up to 1.183.0 pins the
+  affected versions exactly, so the lock overrides those pins and pip
+  installs it with `--no-deps`; semgrep 1.183.0 scans, traces and serves
+  MCP with them. `pre-commit` moves to 4.7.0 and `semgrep` to 1.183.0.
 - **Security:** Go 1.26.10 everywhere (go.mod toolchain, every
   `setup-go`, the three images' `golang:1.26.10-alpine3.24` builder base
   and `MISE_GO`): GO-2026-6809, the crypto/x509 intermediate-certificate

@@ -25,6 +25,7 @@
   <a href="https://pkg.go.dev/github.com/sebastienrousseau/rousseau-agent"><img src="https://img.shields.io/badge/pkg.go.dev-reference-informational?style=for-the-badge&logo=go" alt="Go reference" /></a>
   <img src="https://img.shields.io/badge/Go-1.26-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go 1.26" />
   <a href="#license"><img src="https://img.shields.io/badge/license-FSL--1.1--Apache--2.0-blue?style=for-the-badge" alt="FSL-1.1-Apache-2.0 (transitions to Apache-2.0 after 2 years)" /></a>
+  <a href="https://glama.ai/mcp/servers/sebastienrousseau/rousseau-agent"><img src="https://glama.ai/mcp/servers/sebastienrousseau/rousseau-agent/badges/score.svg" alt="Glama MCP server score" height="28" /></a>
 </p>
 
 ---
@@ -1027,7 +1028,7 @@ Every exported identifier carries a godoc comment. See
 
 The full policy, response SLAs, and trust model are in
 [`SECURITY.md`](./SECURITY.md). Report vulnerabilities privately to
-**sebastian.rousseau@gmail.com**; acknowledgement within 72 hours,
+[GitHub private reporting](https://github.com/sebastienrousseau/rousseau-agent/security/advisories/new); acknowledgement within 72 hours,
 triage within 7 days.
 
 ### Trust boundary

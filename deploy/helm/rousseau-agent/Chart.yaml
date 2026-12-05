@@ -35,7 +35,7 @@ keywords:
 
 maintainers:
   - name: Sebastien Rousseau
-    email: sebastian.rousseau@gmail.com
+    email: sebastienrousseau@users.noreply.github.com
     url: https://github.com/sebastienrousseau
 
 # annotations surface in `helm search`, artifacthub.io, and downstream

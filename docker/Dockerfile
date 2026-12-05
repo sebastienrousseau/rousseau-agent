@@ -21,8 +21,8 @@
 # `podman manifest inspect <image>@<digest>` must list several
 # platforms. The same digest is pinned in Dockerfile.distroless and
 # Dockerfile.lite; keep the three in step.
-# golang:1.26.10-alpine3.24 (index) as of 2026-10-27
-FROM golang:1.26.10-alpine3.24@sha256:a2012b4a1d1f9f7e9f44e0d39b805a901e856b1dd80b4e6ee4338db547050308 AS builder
+# golang:1.26.11-alpine3.24 (index) as of 2026-12-04
+FROM golang:1.26.11-alpine3.24@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS builder
 
 WORKDIR /src
 
@@ -51,8 +51,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         -o /out/rousseau ./cmd/rousseau
 
 ########################  RUNTIME  ########################
-# node:22-alpine as of 2026-10-01
-FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS runtime
+# node:22-alpine (22.23.5) as of 2026-11-12
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runtime
 
 # Runtime shell + tools that Claude Code's Bash tool commonly invokes.
 # bash is the shell contract the CLI expects; git + openssh-client
@@ -62,17 +62,28 @@ FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf
 #
 # build-base + pkgconf + linux-headers + *-dev packages give us the
 # compilers and headers needed to build native extensions (pip wheels,
-# cargo builds, cgo, node-gyp). Python is baked in — it's the most
-# frequently invoked interpreter and the smallest of the "big three".
-# Every other language runtime (Go, Rust, Node versions, Ruby, PHP,
-# Lua, …) is installed on-demand via mise per repo, keyed off a
-# `.mise.toml` / `.tool-versions` file.
+# cargo builds, cgo, node-gyp). Python comes from mise (python@3.12
+# below), not apk. Every other language runtime (Go, Rust, Node
+# versions, Ruby, PHP, Lua, …) is installed on-demand via mise per
+# repo, keyed off a `.mise.toml` / `.tool-versions` file.
 # `apk upgrade` first: the base image carries whatever CVEs Alpine had
 # on its publication date, and this image is scanned on every build.
 #
 # fish was removed. bash is the shell contract Claude Code's Bash tool
 # expects, so a second interactive shell added attack surface and a
 # High-severity finding while serving nothing the daemon does.
+#
+# python3, py3-pip, pipx and sqlite-dev were removed for the same
+# reason: Alpine's python3 and sqlite packages carried High findings
+# with no fixed release, and nothing here needs them. The daemon's
+# SQLite is modernc.org/sqlite compiled into the static binary, and
+# the agent's Python is the mise-managed python@3.12, which has its
+# own pip. That interpreter is now built without the sqlite3 module.
+#
+# No gnupg: Alpine's gpg links libsqlite3, whose 3.24 build carried
+# High findings with no fixed release, and nothing here needs gpg. The
+# baked git config signs and verifies with SSH (gpg.format=ssh), so
+# `git commit -S` and merge.verifySignatures work without it.
 #
 # APK_REFRESH changes once a day (CI passes the UTC date). Referencing
 # it in this RUN makes BuildKit re-run the upgrade instead of serving
@@ -85,7 +96,6 @@ RUN echo "apk refresh: ${APK_REFRESH}" \
       bash \
       git \
       openssh-client \
-      gnupg \
       curl \
       jq \
       ripgrep \
@@ -103,14 +113,8 @@ RUN echo "apk refresh: ${APK_REFRESH}" \
       bzip2-dev \
       ncurses-dev \
       readline-dev \
-      sqlite-dev \
-      python3 \
-      py3-pip \
-      pipx \
+ && ! apk info -e sqlite-libs \
  && rm -rf /var/cache/apk/*
-# gnupg lets `git commit -S` verify signatures and the container's
-# git flows call out to whatever key material the operator mounts
-# (see the Quadlet drop-in for the .ssh / .gnupg bind mounts).
 
 # NOTE: Go and Rust are installed via mise later (see `mise use -g` step).
 # Do NOT `apk add go rust cargo` here — that installs system-wide Rust
@@ -126,29 +130,35 @@ RUN echo "apk refresh: ${APK_REFRESH}" \
 # npm itself is upgraded first: the copy bundled with the node base
 # image carries vulnerable dependencies (brace-expansion, pacote,
 # sigstore, ip-address, picomatch) that fail the image's CVE gate.
-ARG NPM_VERSION=12.2.1
+ARG NPM_VERSION=12.2.3
 RUN npm install -g npm@${NPM_VERSION} && npm --version
-# npm 12.2.1, the latest release, still bundles undici 6.29.0
-# (GHSA-qrxm-fqhp-jwvm, GHSA-2m5v-pch6-74hx). Its requirer asks for
-# ^6.25.0, so the 6.29.1 patch release replaces the bundled copy in place,
-# from the registry tarball checked against the SHA-256 recorded here.
-# Drop this step once an npm release bundles undici >= 6.29.1.
-ARG NPM_UNDICI_VERSION=6.29.1
-ARG NPM_UNDICI_SHA256=29c4b8e0b2d86cb8795571c1959012ce057a14ecfd34858335f47c31e770a04f
-RUN set -eu; \
-    dest="$(npm root -g)/npm/node_modules/undici"; \
-    test -f "$dest/package.json"; \
-    tmp=$(mktemp -d); \
-    curl -fsSL -o "$tmp/undici.tgz" \
-      "https://registry.npmjs.org/undici/-/undici-${NPM_UNDICI_VERSION}.tgz"; \
-    echo "${NPM_UNDICI_SHA256}  $tmp/undici.tgz" | sha256sum -c -; \
-    rm -rf "$dest"; mkdir -p "$dest"; \
-    tar -xzf "$tmp/undici.tgz" -C "$dest" --strip-components=1; \
-    rm -rf "$tmp"; \
-    grep -q "\"version\": \"${NPM_UNDICI_VERSION}\"" "$dest/package.json"; \
-    npm --version
 ARG PNPM_VERSION=12.15.0
 RUN npm install -g pnpm@${PNPM_VERSION} && pnpm --version
+# npm 12.2.3 and pnpm 12.15.0 each bundle tar 7.5.22. Both ask for a
+# range that accepts 7.5.24 (npm ^7.5.22, pnpm's bundled node-gyp
+# ^7.5.4), the patch release fixing
+# GHSA-ph3c-p786-j4rp, and both bundle the dependency versions 7.5.24
+# needs, so it replaces each bundled copy in place, from the registry
+# tarball checked against the SHA-256 recorded here. The advisories
+# fixed only in tar 8.x are in .grype.yaml. Drop this step once both
+# managers bundle tar >= 7.5.24 (pnpm 12.26.0 does).
+ARG BUNDLED_TAR_VERSION=7.5.24
+ARG BUNDLED_TAR_SHA256=c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6
+RUN set -eu; \
+    root="$(npm root -g)"; \
+    tmp=$(mktemp -d); \
+    curl -fsSL -o "$tmp/tar.tgz" \
+      "https://registry.npmjs.org/tar/-/tar-${BUNDLED_TAR_VERSION}.tgz"; \
+    echo "${BUNDLED_TAR_SHA256}  $tmp/tar.tgz" | sha256sum -c -; \
+    for dest in "$root/npm/node_modules/tar" "$root/pnpm/dist/node_modules/tar"; do \
+      test -f "$dest/package.json"; \
+      rm -rf "$dest"; mkdir -p "$dest"; \
+      tar -xzf "$tmp/tar.tgz" -C "$dest" --strip-components=1; \
+      grep -q "\"version\": \"${BUNDLED_TAR_VERSION}\"" "$dest/package.json"; \
+    done; \
+    rm -rf "$tmp"; \
+    npm --version; pnpm --version; \
+    npm pack --dry-run --json npm@${NPM_VERSION} >/dev/null
 
 # gh (GitHub CLI) is a pinned release archive checked against SHA-256
 # sums recorded here. Alpine's package lags upstream and was built with
@@ -290,7 +300,7 @@ ENV PATH=/home/rousseau/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
 # `rust@latest` changed under every rebuild. Only the /tmp cleanup
 # tolerates failure (an unmatched glob).
 ARG MISE_PYTHON=3.12.16
-ARG MISE_GO=1.26.10
+ARG MISE_GO=1.26.11
 ARG MISE_RUST=1.99.0
 RUN MISE_YES=1 mise use -g python@${MISE_PYTHON} go@${MISE_GO} rust@${MISE_RUST} \
  && mise ls \

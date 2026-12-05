@@ -3,15 +3,18 @@
 # The dev image applies the maintainer's dotfiles from one commit,
 # `ARG DOTFILES_REF=<sha>`. Dependabot cannot update a SHA held in an
 # ARG, so this job resolves the dotfiles repository's main branch and,
-# when it moved, opens a PR that changes only that line. The PR body
-# links the upstream compare view: review that diff before merging,
-# because whatever it contains runs in the next builder image.
+# when it moved, pushes a branch whose one commit changes only that
+# line. The job summary links the upstream compare view: review that
+# diff before taking the commit, because whatever it contains runs in
+# the next builder image.
+#
+# The job does not open a pull request. The repository does not let
+# GitHub Actions create pull requests (gh pr create failed on every
+# run), and every change reaches main through the one release branch
+# feat/v<next>: cherry-pick the pushed commit onto it.
 #
 # The release daemon image carries no dotfiles at all; this workflow
 # never touches docker/Dockerfile.
-#
-# Note: a PR opened with GITHUB_TOKEN does not trigger other workflows.
-# Close and reopen it (or push to it) to run CI before merging.
 
 name: dotfiles pin
 
@@ -33,7 +36,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -48,10 +50,9 @@ jobs:
             printf 'new=%s\n' "$new"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Open a PR
+      - name: Push the bump branch
         if: steps.bump.outputs.old != steps.bump.outputs.new
         env:
-          GH_TOKEN: ${{ github.token }}
           OLD: ${{ steps.bump.outputs.old }}
           NEW: ${{ steps.bump.outputs.new }}
         run: |
@@ -67,7 +68,11 @@ jobs:
           git add docker/Dockerfile.builder
           git commit -s -m "chore(docker): bump dotfiles pin to ${NEW:0:12}"
           git push origin "$branch"
-          body="$(printf 'Bumps DOTFILES_REF in docker/Dockerfile.builder\nfrom %s to %s.\n\nReview the upstream diff before merging; it runs in the next agent-builder image:\nhttps://github.com/sebastienrousseau/dotfiles/compare/%s...%s\n' "$OLD" "$NEW" "$OLD" "$NEW")"
-          gh pr create --base main --head "$branch" \
-            --title "chore(docker): bump dotfiles pin to ${NEW:0:12}" \
-            --body "$body"
+          compare="https://github.com/sebastienrousseau/dotfiles/compare/${OLD}...${NEW}"
+          printf '::notice::dotfiles pin bump pushed to %s; review %s, then cherry-pick it onto feat/v<next>\n' "$branch" "$compare"
+          {
+            printf '## dotfiles pin bump\n\n'
+            printf 'Branch %s moves DOTFILES_REF in docker/Dockerfile.builder\nfrom %s to %s.\n\n' "$branch" "$OLD" "$NEW"
+            printf 'Review the upstream diff before taking it; it runs in the next agent-builder image:\n%s\n\n' "$compare"
+            printf 'Then cherry-pick the commit onto the release branch feat/v<next>.\n'
+          } >> "$GITHUB_STEP_SUMMARY"

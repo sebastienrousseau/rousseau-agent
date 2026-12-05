@@ -1,0 +1,41 @@
+{
+  "$schema": "https://glama.ai/api/mcp/v1/schemas/glama.json",
+  "maintainers": [
+    "sebastienrousseau"
+  ],
+  "title": "rousseau-agent: session history and cron jobs of a self-hosted agent daemon over MCP",
+  "display_name": "rousseau-agent MCP",
+  "description": "Model Context Protocol server built into rousseau-agent, a self-hosted AI agent daemon. Lets an MCP host search, list and read the daemon's recorded sessions (SQLite FTS5 full-text search) and list its scheduled cron jobs: 4 read-only tools over stdio, protocol revision 2026-07-28 with fallback to the initialize handshake for older clients. Starts with no configuration or credentials.",
+  "version": "0.0.17",
+  "repository": "https://github.com/sebastienrousseau/rousseau-agent",
+  "homepage": "https://rousseau-agent.com",
+  "license": "FSL-1.1-Apache-2.0",
+  "language": "Go",
+  "runtime": "docker",
+  "categories": [
+    "developer-tools",
+    "knowledge-and-memory"
+  ],
+  "tags": [
+    "agent",
+    "self-hosted",
+    "session-history",
+    "full-text-search",
+    "sqlite",
+    "cron",
+    "local-first",
+    "go",
+    "mcp"
+  ],
+  "mcpServers": {
+    "rousseau": {
+      "command": "rousseau",
+      "args": [
+        "mcp"
+      ]
+    }
+  },
+  "installation": {
+    "go": "go install github.com/sebastienrousseau/rousseau-agent/cmd/rousseau@latest"
+  }
+}
