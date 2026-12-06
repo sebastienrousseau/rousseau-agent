@@ -4,7 +4,8 @@
 under the [Developer Certificate of Origin (DCO)](https://developercertificate.org/),
 a lightweight per-commit attestation that you have the right to
 submit the contribution under the project's license
-([FSL-1.1-Apache-2.0](./LICENSE)).
+(Apache-2.0 OR MIT: [LICENSE-APACHE](./LICENSE-APACHE),
+[LICENSE-MIT](./LICENSE-MIT)).
 
 ## How to sign off
 
@@ -82,7 +83,7 @@ until an out-of-band form is signed.
 DCO gives us most of what we need — a per-contribution provenance
 record and an explicit affirmation that the contributor has the
 right to submit the code — without the friction. The trade-off:
-future relicensing (e.g. to a different fair-source variant) would
+future relicensing (a change to the project's license) would
 require the current contributors' consent rather than the
 maintainer's unilateral action. For a project this size that is
 acceptable, and it can be revisited as the contributor base grows.
@@ -108,10 +109,9 @@ git push --force-with-lease
 ## Corporate contributions
 
 If you are contributing on behalf of your employer, ensure your
-employer has permitted you to submit code under FSL-1.1-Apache-2.0.
-Most permissive open-source licenses are pre-cleared by employer
-open-source policies; FSL's non-compete clause during the two-year
-transition window is worth flagging to your legal team specifically.
+employer has permitted you to submit code under Apache-2.0 OR MIT.
+Most employer open-source policies pre-clear these permissive
+licenses.
 
 ## Questions
 

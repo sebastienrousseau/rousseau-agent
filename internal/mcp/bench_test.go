@@ -13,8 +13,8 @@ func BenchmarkServe_ToolsList(b *testing.B) {
 	s := NewServer("rousseau-bench", "0.0.0", silentLogger())
 	s.MustRegister(ToolSpec{
 		Name: "noop", InputSchema: json.RawMessage(`{"type":"object"}`),
-		Handler: func(context.Context, json.RawMessage) ([]Content, error) {
-			return TextContent(""), nil
+		Handler: func(context.Context, json.RawMessage) (Result, error) {
+			return TextResult(""), nil
 		},
 	})
 	req := []byte(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}` + "\n")

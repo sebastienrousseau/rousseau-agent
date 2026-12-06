@@ -15,8 +15,8 @@ func echoServer() *Server {
 	s.MustRegister(ToolSpec{
 		Name:        "echo",
 		InputSchema: json.RawMessage(`{"type":"object"}`),
-		Handler: func(_ context.Context, args json.RawMessage) ([]Content, error) {
-			return TextContent(string(args)), nil
+		Handler: func(_ context.Context, args json.RawMessage) (Result, error) {
+			return TextResult(string(args)), nil
 		},
 	})
 	return s

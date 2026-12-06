@@ -15,6 +15,34 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+### v0.0.18
+
+- **Licensing:** rousseau-agent is dual-licensed under Apache-2.0 OR
+  MIT from this version, the maintainer's choice to align it with his
+  other projects. `LICENSE` now holds the Apache-2.0 text beside
+  `LICENSE-APACHE` and `LICENSE-MIT`; `NOTICE`, the README, `CLA.md`,
+  `docs/LICENSE-RATIONALE.md`, `docs/COMMERCIAL.md`, the compliance
+  docs, `glama.json` and the Helm chart's `licenses` annotation say so,
+  and release archives ship both licence texts. Releases v0.0.4 to
+  v0.0.17 were published under FSL-1.1-Apache-2.0 and remain under
+  those terms; v0.0.3 and earlier stay Apache-2.0 OR MIT.
+- **Security:** `golang.org/x/net` moves from v0.60.0 to v0.63.0
+  (GO-2026-6866, GO-2026-6860, in its html package) and
+  `golang.org/x/crypto` from v0.58.0 to v0.60.0 (GO-2026-5932, its
+  openpgp package). govulncheck found neither reachable from rousseau's
+  code; both are moved so no affected version resolves. x/sync, x/sys,
+  x/term and x/text follow.
+- **MCP:** the four `rousseau mcp` tools now carry behaviour
+  annotations (read-only, idempotent, closed-world) and an output
+  schema, and each call returns `structuredContent` that conforms to
+  it beside the unchanged text block. Every description says what the
+  tool returns field by field, when to use a sibling tool instead, an
+  example for each argument, and how it fails. Tool names, argument names
+  and text output are unchanged; `tool_docs_test.go` holds each tool
+  to this and checks each structured result against its schema.
+- **Docs:** the README said `rousseau mcp` exposes the daemon's tools;
+  it exposes recorded sessions and cron jobs, and now says so and
+  names the four tools.
 - **Security:** the builder image's hashed Python tree moves filelock
   from 4.2.6 to 4.3.2, outside the 30 advisories published against it
   on 2026-12-05 (fixed in 4.2.12 and 4.3.0). The recipe's floor rises
@@ -81,6 +109,7 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   so their `.grype.yaml` exceptions go. Its undici 6.29.0 is still
   affected and no npm release bundles 6.29.1 yet: `.grype.yaml` scopes
   that one advisory to npm's bundled copy until one does.
+- Helm chart 0.0.6 tracks v0.0.18 (`appVersion: "v0.0.18"`).
 
 ### v0.0.17
 

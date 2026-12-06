@@ -18,10 +18,9 @@ and when) and [`README.md`](../README.md) (how to use it).
 **Open-Core with a paid, self-hosted Enterprise / Team Edition
 delivered as an offline license key inside the same static binary.**
 
-- The `rousseau-agent` core (this repository, FSL-1.1-Apache-2.0:
-  source-available, no competing commercial use, each version becomes
-  Apache-2.0 two years after release; see [`LICENSE`](../LICENSE),
-  [`NOTICE`](../NOTICE) and
+- The `rousseau-agent` core (this repository, Apache-2.0 OR MIT from
+  v0.0.18; see [`LICENSE-APACHE`](../LICENSE-APACHE),
+  [`LICENSE-MIT`](../LICENSE-MIT), [`NOTICE`](../NOTICE) and
   [`LICENSE-RATIONALE.md`](./LICENSE-RATIONALE.md)) is fully
   functional on its own. Every default
   ships in the core.
@@ -49,7 +48,7 @@ out. See [`memory/rousseau_agent_business_model.md`](../.claude-memory-notes)
 |---|---|
 | SaaS ("rousseau cloud") | Violates the core "zero telemetry, no control plane" promise, destroys the primary competitive moat with platform-ops / regulated / airgapped audiences, drags in billing hooks + multi-tenant isolation that has nothing to do with building a great agent. |
 | Enterprise-only support against pure OSS | Unscalable consulting shop; trades time for ad-hoc SLAs; leads directly to maintainer burnout. |
-| GPL / AGPL + dual licensing | GPL-3.0 does not reach hosted use (a competitor can run it as a service without sharing anything), and any copyleft licence lets a user legally strip the licence-key check from the Enterprise features that live in this same binary. FSL keeps the source open to read, modify and self-host, forbids competing commercial use for two years, then converts each version to Apache-2.0, whose NOTICE requirement keeps attribution with every redistribution. |
+| GPL / AGPL + dual licensing | GPL-3.0 does not reach hosted use (a competitor can run it as a service without sharing anything), and any copyleft licence lets a user legally strip the licence-key check from the Enterprise features that live in this same binary. The same is true of the Apache-2.0 OR MIT licence the core uses from v0.0.18 (v0.0.4 to v0.0.17 were FSL-1.1-Apache-2.0); see [`LICENSE-RATIONALE.md`](./LICENSE-RATIONALE.md). |
 
 ---
 

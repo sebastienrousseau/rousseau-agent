@@ -40,7 +40,7 @@ For each active rousseau deployment, the register should list:
 
 | Entity | Role | Location | Contract type |
 |---|---|---|---|
-| Sebastien Rousseau (maintainer) | Software supplier (not a service provider under DORA — see next section) | Not applicable — no service delivered | Open-core FSL-1.1-Apache-2.0 licence for community edition; commercial licence agreement for Enterprise Edition |
+| Sebastien Rousseau (maintainer) | Software supplier (not a service provider under DORA — see next section) | Not applicable — no service delivered | Open-core Apache-2.0 OR MIT licence for community edition; commercial licence agreement for Enterprise Edition |
 | Configured LLM provider | ICT service (LLM inference) | Per provider (Anthropic US, OpenAI US, Azure region-specific, AWS Bedrock region-specific, Vertex region-specific, local Ollama = self-hosted) | Provider's own DPA + terms |
 | Configured MCP servers | ICT service (per-server function) | Per server | Per server |
 | Container runtime (Podman) | Host OS component | Self-hosted | Not applicable |

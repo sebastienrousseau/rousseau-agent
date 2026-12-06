@@ -224,5 +224,5 @@ citing this doc:
   currently choosing between.
 - [ROADMAP.md](./ROADMAP.md) — the delivery plan that closes the
   gaps called out above.
-- [LICENSE-RATIONALE.md](./LICENSE-RATIONALE.md) — the license
-  chosen to serve the primary persona's procurement team.
+- [LICENSE-RATIONALE.md](./LICENSE-RATIONALE.md) — the project's
+  licence and its history.

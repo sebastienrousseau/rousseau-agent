@@ -46,7 +46,8 @@ func (f *fakeBackend) CronList(context.Context) ([]sqlitestore.CronJob, error) {
 
 func callTool(t *testing.T, spec ToolSpec, args string) ([]Content, error) {
 	t.Helper()
-	return spec.Handler(context.Background(), json.RawMessage(args))
+	res, err := spec.Handler(context.Background(), json.RawMessage(args))
+	return res.Content, err
 }
 
 func TestSearchSessionsTool_HappyPath(t *testing.T) {
