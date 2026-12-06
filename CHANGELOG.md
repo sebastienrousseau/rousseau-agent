@@ -109,6 +109,12 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   so their `.grype.yaml` exceptions go. Its undici 6.29.0 is still
   affected and no npm release bundles 6.29.1 yet: `.grype.yaml` scopes
   that one advisory to npm's bundled copy until one does.
+- **Dependencies:** folded from Dependabot (#288 to #292):
+  `golang.org/x/oauth2` v0.38.0, `open-policy-agent/opa` v1.23.0 (its
+  indirect tree moves with it, and `rcrowley/go-metrics` and
+  `tchap/go-patricia/v2` leave `go.sum`), `aws-sdk-go-v2` v1.49.0
+  (`smithy-go` v1.28.11), `emersion/go-imap/v2` v2.0.0-beta.9 and
+  `charmbracelet/bubbles` v1.0.1.
 - Helm chart 0.0.6 tracks v0.0.18 (`appVersion: "v0.0.18"`).
 
 ### v0.0.17
