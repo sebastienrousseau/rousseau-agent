@@ -82,7 +82,8 @@ archives:
       - goos: windows
         formats: [zip]
     files:
-      - LICENSE
+      - LICENSE-APACHE
+      - LICENSE-MIT
       - NOTICE
       - README.md
       - SECURITY.md
@@ -91,7 +92,8 @@ archives:
     formats: [tar.gz]
     name_template: "{{ .ProjectName }}-lite_{{ .Version }}_{{ .Os }}_{{ .Arch }}{{ if .Arm }}v{{ .Arm }}{{ end }}"
     files:
-      - LICENSE
+      - LICENSE-APACHE
+      - LICENSE-MIT
       - NOTICE
       - README.md
       - SECURITY.md

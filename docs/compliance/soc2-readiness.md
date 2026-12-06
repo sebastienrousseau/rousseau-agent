@@ -32,7 +32,7 @@ SOC 2 covers five criteria; a typical enterprise buyer asks for
 
 | # | Criterion | rousseau architecture | Evidence |
 |---|---|---|---|
-| CC1.1 | Integrity + ethical values | FSL-1.1-Apache-2.0 licence, DCO on every commit, open-source contributor community | [`../LICENSE-RATIONALE.md`](../LICENSE-RATIONALE.md), [`../../CLA.md`](../../CLA.md), git log |
+| CC1.1 | Integrity + ethical values | Apache-2.0 OR MIT licence, DCO on every commit, open-source contributor community | [`../LICENSE-RATIONALE.md`](../LICENSE-RATIONALE.md), [`../../CLA.md`](../../CLA.md), git log |
 | CC1.2 | Board oversight | Solo-maintained today; formal governance model added when the enterprise-tier customer base warrants it | Roadmap: [`../ROADMAP.md`](../ROADMAP.md) |
 | CC2.1 | Communication of security policies | This directory + `SECURITY.md` + `CONTRIBUTING.md` | `docs/compliance/`, [`../../SECURITY.md`](../../SECURITY.md), [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md) |
 | CC2.2 | Communication with external parties | Public docs, GitHub issue tracker, `security@` reporting channel | GitHub repo + SECURITY.md |

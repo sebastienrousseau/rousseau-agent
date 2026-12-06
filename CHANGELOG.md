@@ -17,6 +17,15 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ### v0.0.18
 
+- **Licensing:** rousseau-agent is dual-licensed under Apache-2.0 OR
+  MIT from this version, the maintainer's choice to align it with his
+  other projects. `LICENSE` now holds the Apache-2.0 text beside
+  `LICENSE-APACHE` and `LICENSE-MIT`; `NOTICE`, the README, `CLA.md`,
+  `docs/LICENSE-RATIONALE.md`, `docs/COMMERCIAL.md`, the compliance
+  docs, `glama.json` and the Helm chart's `licenses` annotation say so,
+  and release archives ship both licence texts. Releases v0.0.4 to
+  v0.0.17 were published under FSL-1.1-Apache-2.0 and remain under
+  those terms; v0.0.3 and earlier stay Apache-2.0 OR MIT.
 - **Security:** `golang.org/x/net` moves from v0.60.0 to v0.63.0
   (GO-2026-6866, GO-2026-6860, in its html package) and
   `golang.org/x/crypto` from v0.58.0 to v0.60.0 (GO-2026-5932, its

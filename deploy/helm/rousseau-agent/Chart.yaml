@@ -42,4 +42,4 @@ maintainers:
 # chart-listing UIs. Kept minimal — the chart is single-purpose.
 annotations:
   category: Productivity
-  licenses: Apache-2.0
+  licenses: Apache-2.0 OR MIT

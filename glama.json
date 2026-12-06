@@ -9,7 +9,7 @@
   "version": "0.0.18",
   "repository": "https://github.com/sebastienrousseau/rousseau-agent",
   "homepage": "https://rousseau-agent.com",
-  "license": "FSL-1.1-Apache-2.0",
+  "license": "Apache-2.0 OR MIT",
   "language": "Go",
   "runtime": "docker",
   "categories": [
