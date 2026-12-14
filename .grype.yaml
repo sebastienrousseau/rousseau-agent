@@ -129,7 +129,7 @@ ignore:
 
   # npm 12.2.3 and pnpm 12.15.0 (pinned in docker/Dockerfile) each
   # bundle tar inside their own node_modules. The Dockerfile moves both
-  # copies to 7.5.24, the newest release their ranges accept; these 20
+  # copies to 7.5.24, the newest release their ranges accept; these 22
   # advisories are fixed only in tar 8.0.0 (8.0.2 for
   # GHSA-7c32-79xj-j3jp), a major version neither bundles yet. npm and
   # pnpm stay in the image because the agent uses them for JavaScript
@@ -142,6 +142,14 @@ ignore:
   # version in docker/Dockerfile and drop that copy's rules and the
   # tar replacement step's path).
   - vulnerability: "GHSA-25mm-r35j-6hgm"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/npm/node_modules/tar/**"
+  - vulnerability: "GHSA-343g-5v7x-x325"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/npm/node_modules/tar/**"
+  - vulnerability: "GHSA-5qxq-cgm8-6j7r"
     package:
       name: "tar"
       location: "/usr/local/lib/node_modules/npm/node_modules/tar/**"
@@ -222,6 +230,14 @@ ignore:
       name: "tar"
       location: "/usr/local/lib/node_modules/npm/node_modules/tar/**"
   - vulnerability: "GHSA-25mm-r35j-6hgm"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-343g-5v7x-x325"
+    package:
+      name: "tar"
+      location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+  - vulnerability: "GHSA-5qxq-cgm8-6j7r"
     package:
       name: "tar"
       location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
