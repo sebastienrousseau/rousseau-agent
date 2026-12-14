@@ -21,8 +21,8 @@
 # `podman manifest inspect <image>@<digest>` must list several
 # platforms. The same digest is pinned in Dockerfile.distroless and
 # Dockerfile.lite; keep the three in step.
-# golang:1.26.11-alpine3.24 (index) as of 2026-12-04
-FROM golang:1.26.11-alpine3.24@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS builder
+# golang:1.26.12-alpine3.24 (index) as of 2026-12-04
+FROM golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef AS builder
 
 WORKDIR /src
 
@@ -52,7 +52,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 
 ########################  RUNTIME  ########################
 # node:22-alpine (22.23.5) as of 2026-11-12
-FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runtime
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runtime
 
 # Runtime shell + tools that Claude Code's Bash tool commonly invokes.
 # bash is the shell contract the CLI expects; git + openssh-client
@@ -300,7 +300,7 @@ ENV PATH=/home/rousseau/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
 # `rust@latest` changed under every rebuild. Only the /tmp cleanup
 # tolerates failure (an unmatched glob).
 ARG MISE_PYTHON=3.12.16
-ARG MISE_GO=1.26.11
+ARG MISE_GO=1.26.12
 ARG MISE_RUST=1.99.0
 RUN MISE_YES=1 mise use -g python@${MISE_PYTHON} go@${MISE_GO} rust@${MISE_RUST} \
  && mise ls \

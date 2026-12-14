@@ -93,6 +93,18 @@ ignore:
       name: "zlib-dev"
       type: "apk"
     fix-state: "unknown"
+  - package:
+      name: "busybox"
+      type: "apk"
+    fix-state: "unknown"
+  - package:
+      name: "busybox-binsh"
+      type: "apk"
+    fix-state: "unknown"
+  - package:
+      name: "ssl_client"
+      type: "apk"
+    fix-state: "unknown"
 
   # False positive: CVE-2015-8768 is for "click", the Ubuntu Touch
   # package-build tool, matched to the Python Click library (py3-click)
