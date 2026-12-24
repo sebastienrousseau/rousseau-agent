@@ -115,6 +115,21 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   `tchap/go-patricia/v2` leave `go.sum`), `aws-sdk-go-v2` v1.49.0
   (`smithy-go` v1.28.11), `emersion/go-imap/v2` v2.0.0-beta.9 and
   `charmbracelet/bubbles` v1.0.1.
+- **Security:** the builder image's hashed Python tree moves `wcmatch`
+  from 11.2 to 13.0.1 (Dependabot alert #43, GHSA-5fhc-4v76-7q52 /
+  CVE-2026-141598, fixed in 13.0) alongside `bracex` 3.3 to satisfy
+  `wcmatch` 13.0.1's `bracex>=3.2.3` requirement. `.grype.yaml` scopes
+  `GHSA-fc4x-77cm-c82f` (CVE-2026-127109, `promzard` 4.0.0 bundled in
+  `npm` 12.2.3, `fix-state: not-fixed`) to npm's copy so the rule
+  expires automatically once an upstream fix ships.
+- **Dependencies:** folded from Dependabot (#301 to #307):
+  `golang.org/x/crypto` v0.62.0 (`golang.org/x/net` v0.65.0),
+  `emersion/go-imap/v2` v2.0.0-beta.10, `node:22-alpine` runtime digest
+  `83d923b3c744`, `aws-sdk-go-v2` v1.51.0 (`smithy-go` v1.31.0),
+  `aws-sdk-go-v2/config` v1.34.1 (and its AWS indirect modules;
+  unused `cenkalti/backoff/v5` leaves `go.mod`),
+  `charmbracelet/bubbletea` v1.3.11, and `wcmatch` 13.0.1 / `bracex`
+  3.3 in `docker/requirements-builder.txt`.
 - Helm chart 0.0.6 tracks v0.0.18 (`appVersion: "v0.0.18"`).
 
 ### v0.0.17
