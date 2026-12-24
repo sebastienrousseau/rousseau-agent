@@ -317,3 +317,18 @@ ignore:
     package:
       name: "tar"
       location: "/usr/local/lib/node_modules/pnpm/dist/node_modules/tar/**"
+
+  # npm 12.2.3 (pinned in docker/Dockerfile) bundles promzard 4.0.0
+  # through init-package-json, used only by interactive `npm init`.
+  # GHSA-fc4x-77cm-c82f (CVE-2026-127109) affects <= 4.0.0 with no
+  # upstream fix published yet (fix-state: not-fixed). Scoped to npm's
+  # bundled copy and to fix-state: not-fixed so the rule stops matching
+  # the day a patched release ships, and any other copy still fails.
+  #
+  # REMOVE WHEN: a patched promzard ships and an npm release bundles it
+  # (bump NPM_VERSION in docker/Dockerfile and drop this rule).
+  - vulnerability: "GHSA-fc4x-77cm-c82f"
+    package:
+      name: "promzard"
+      location: "/usr/local/lib/node_modules/npm/node_modules/promzard/**"
+    fix-state: "not-fixed"
