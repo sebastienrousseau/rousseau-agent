@@ -60,23 +60,38 @@ func NewTurnLimiter(n int, logger *slog.Logger) *TurnLimiter {
 	return &TurnLimiter{slots: make(chan struct{}, n), logger: logger}
 }
 
+// Acquire reserves one turn slot until the returned release function is
+// called, or returns ctx.Err() if the context ends while waiting. A nil
+// *TurnLimiter imposes no cap.
+func (l *TurnLimiter) Acquire(ctx context.Context) (func(), error) {
+	if l == nil {
+		return func() {}, nil
+	}
+	select {
+	case l.slots <- struct{}{}:
+		return func() { <-l.slots }, nil
+	default:
+		l.logger.Info("transport.turn_queued", slog.Int("limit", cap(l.slots)))
+		select {
+		case l.slots <- struct{}{}:
+			return func() { <-l.slots }, nil
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
 // Wrap bounds h by the limiter's shared slots.
 func (l *TurnLimiter) Wrap(h Handler) Handler {
 	if l == nil {
 		return h
 	}
 	return HandlerFunc(func(ctx context.Context, msg IncomingMessage) (string, error) {
-		select {
-		case l.slots <- struct{}{}:
-		default:
-			l.logger.Info("transport.turn_queued", slog.String("from", msg.From), slog.Int("limit", cap(l.slots)))
-			select {
-			case l.slots <- struct{}{}:
-			case <-ctx.Done():
-				return "", ctx.Err()
-			}
+		release, err := l.Acquire(ctx)
+		if err != nil {
+			return "", err
 		}
-		defer func() { <-l.slots }()
+		defer release()
 		return h.Handle(ctx, msg)
 	})
 }

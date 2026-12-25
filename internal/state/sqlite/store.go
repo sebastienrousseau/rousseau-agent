@@ -34,7 +34,8 @@ func fileDSN(path string) string {
 	return "file:" + path +
 		"?_pragma=busy_timeout(15000)" +
 		"&_pragma=foreign_keys(1)" +
-		"&_pragma=journal_mode(WAL)"
+		"&_pragma=journal_mode(WAL)" +
+		"&_pragma=synchronous(NORMAL)"
 }
 
 // Store is a state.Store backed by SQLite.
@@ -45,6 +46,28 @@ type Store struct {
 	db   *sql.DB
 }
 
+func configureDB(ctx context.Context, db *sql.DB, path string) error {
+	if path == ":memory:" {
+		db.SetMaxOpenConns(1)
+	} else {
+		db.SetMaxOpenConns(4)
+	}
+	for _, stmt := range []struct {
+		label string
+		sql   string
+	}{
+		{"enable WAL", "PRAGMA journal_mode=WAL"},
+		{"set synchronous=NORMAL", "PRAGMA synchronous=NORMAL"},
+		{"enable foreign keys", "PRAGMA foreign_keys=ON"},
+		{"set busy_timeout", "PRAGMA busy_timeout=15000"},
+	} {
+		if _, err := db.ExecContext(ctx, stmt.sql); err != nil {
+			return fmt.Errorf("sqlite: %s: %w", stmt.label, err)
+		}
+	}
+	return nil
+}
+
 // Open opens (or creates) a SQLite database at path and applies the
 // schema. Pass ":memory:" for an in-process database.
 func Open(ctx context.Context, path string) (*Store, error) {
@@ -52,25 +75,9 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("sqlite: open: %w", err)
 	}
-	if path == ":memory:" {
-		// Every pooled connection to :memory: is a separate, empty
-		// database; one connection keeps them all on the same one.
-		db.SetMaxOpenConns(1)
-	}
-	if _, err := db.ExecContext(ctx, "PRAGMA journal_mode=WAL"); err != nil {
+	if err := configureDB(ctx, db, path); err != nil {
 		db.Close() //nolint:errcheck // constructor rollback; primary error is already being returned
-		return nil, fmt.Errorf("sqlite: enable WAL: %w", err)
-	}
-	if _, err := db.ExecContext(ctx, "PRAGMA foreign_keys=ON"); err != nil {
-		db.Close() //nolint:errcheck // constructor rollback; primary error is already being returned
-		return nil, fmt.Errorf("sqlite: enable foreign keys: %w", err)
-	}
-	// busy_timeout: wait on lock contention instead of failing with
-	// SQLITE_BUSY. Critical once concurrent transports (whatsapp today,
-	// telegram/slack tomorrow) write into the same session store.
-	if _, err := db.ExecContext(ctx, "PRAGMA busy_timeout=15000"); err != nil {
-		db.Close() //nolint:errcheck // constructor rollback; primary error is already being returned
-		return nil, fmt.Errorf("sqlite: set busy_timeout: %w", err)
+		return nil, err
 	}
 	if _, err := db.ExecContext(ctx, schema); err != nil {
 		db.Close() //nolint:errcheck // constructor rollback; primary error is already being returned

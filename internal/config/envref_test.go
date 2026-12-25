@@ -58,6 +58,7 @@ mcp:
 func loadWithoutFile(t *testing.T) *Config {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", "")
 	cfg, err := Load("")
 	require.NoError(t, err)
 	return cfg

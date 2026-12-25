@@ -92,8 +92,9 @@ func Load(path string) (*Config, error) {
 func readConfigFile(v *viper.Viper, path string) (string, error) {
 	explicit := path != ""
 	if path == "" {
-		home, err := os.UserHomeDir()
-		if err == nil {
+		if xdg := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")); xdg != "" {
+			path = filepath.Join(xdg, "rousseau", "config.yaml")
+		} else if home, err := os.UserHomeDir(); err == nil {
 			path = filepath.Join(home, ".config", "rousseau", "config.yaml")
 		}
 	}
@@ -164,6 +165,9 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("agent.turn_timeout", "30m")
 	v.SetDefault("agent.tool_timeout", "10m")
 	v.SetDefault("agent.max_concurrent_turns", 4)
+	v.SetDefault("agent.max_identical_tool_calls", 3)
+	v.SetDefault("agent.parallel_tools", 4)
+	v.SetDefault("ratelimit.default", "10r/1m")
 	// Tamper evidence is the point of an audit trail; an operator who
 	// enables egress gets the hash chain unless they turn it off.
 	v.SetDefault("observability.audit_egress.chained", true)

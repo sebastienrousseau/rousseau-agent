@@ -77,6 +77,13 @@ type AgentConfig struct {
 	// daemon; further turns queue. Each claudecli turn is a separate
 	// claude process. Default 4; 0 means unlimited.
 	MaxConcurrentTurns int `mapstructure:"max_concurrent_turns"`
+	// MaxIdenticalToolCalls stops a turn when the model repeats the
+	// exact same tool call and input more than this many times.
+	// Default 3; negative disables.
+	MaxIdenticalToolCalls int `mapstructure:"max_identical_tool_calls"`
+	// ParallelTools caps concurrent execution of side-effect-free
+	// tools within a single response. Default 4; negative forces serial.
+	ParallelTools int `mapstructure:"parallel_tools"`
 }
 
 // SkillBundlesConfig is the operator-facing view of the

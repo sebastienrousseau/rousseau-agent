@@ -70,6 +70,12 @@ type Config struct {
 	// takes minutes announces itself instead of arriving out of
 	// nowhere. Jobs with no delivery target publish nothing.
 	Progress progress.Publisher
+	// AcquireTurn, when non-nil, gates cron fires through the daemon's
+	// shared turn concurrency limiter. Returning an error skips the fire.
+	AcquireTurn func(ctx context.Context) (release func(), err error)
+	// Leases, when non-nil, prevents duplicate fires across replicas for
+	// the same schedule slot.
+	Leases LeaseStore
 }
 
 // Scheduler is the running cron loop.
@@ -78,6 +84,7 @@ type Scheduler struct {
 	logger  *slog.Logger
 	cron    *rcron.Cron
 	mu      sync.Mutex
+	runCtx  context.Context
 	entries map[string]rcron.EntryID // jobID → entry id
 	stopped bool
 }
@@ -103,6 +110,9 @@ func New(cfg Config) *Scheduler {
 // goroutine owned by the underlying cron library. Stop when ctx is
 // cancelled or Shutdown is called.
 func (s *Scheduler) Start(ctx context.Context) error {
+	s.mu.Lock()
+	s.runCtx = ctx
+	s.mu.Unlock()
 	if err := s.sync(ctx); err != nil {
 		return err
 	}
@@ -196,11 +206,62 @@ func (s *Scheduler) sync(ctx context.Context) error {
 	return nil
 }
 
-// fire runs a single scheduled job. It creates its own bounded context
-// so a stuck provider does not block the whole scheduler.
+func (s *Scheduler) baseContext() context.Context {
+	s.mu.Lock()
+	ctx := s.runCtx
+	s.mu.Unlock()
+	if ctx != nil {
+		return ctx
+	}
+	return context.Background()
+}
+
+func (s *Scheduler) claimLease(ctx context.Context, job sqlitestore.CronJob) bool {
+	if s.cfg.Leases == nil {
+		return true
+	}
+	slot := time.Now().UTC().Truncate(time.Minute)
+	ok, err := s.cfg.Leases.TryAcquireLease(ctx, job.ID, slot, 5*time.Minute)
+	if err != nil {
+		s.logger.Warn("cron.lease_error", slog.String("job", job.Name), slog.String("err", err.Error()))
+		return false
+	}
+	if !ok {
+		s.logger.Debug("cron.lease_held", slog.String("job", job.Name))
+	}
+	return ok
+}
+
+func (s *Scheduler) acquireSlot(ctx context.Context, job sqlitestore.CronJob) (func(), bool) {
+	if !s.claimLease(ctx, job) {
+		return nil, false
+	}
+	if s.cfg.AcquireTurn == nil {
+		return func() {}, true
+	}
+	release, err := s.cfg.AcquireTurn(ctx)
+	if err != nil {
+		s.logger.Warn("cron.turn_limit_cancelled", slog.String("job", job.Name), slog.String("err", err.Error()))
+		return nil, false
+	}
+	if release == nil {
+		return func() {}, true
+	}
+	return release, true
+}
+
+// fire runs a single scheduled job. It derives its bounded context from
+// the scheduler's running context so daemon shutdown cancels in-flight
+// jobs instead of waiting up to 5 minutes.
 func (s *Scheduler) fire(job sqlitestore.CronJob) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(s.baseContext(), 5*time.Minute)
 	defer cancel()
+
+	release, ok := s.acquireSlot(ctx, job)
+	if !ok {
+		return
+	}
+	defer release()
 
 	start := time.Now()
 	s.logger.Info("cron.firing", slog.String("job", job.Name))

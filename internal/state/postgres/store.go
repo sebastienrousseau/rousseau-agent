@@ -54,15 +54,50 @@ type Store struct {
 	db *sql.DB
 }
 
-// Open opens a Postgres connection pool at dsn (a libpq-style
-// URL, e.g. "postgres://user:pass@host:5432/rousseau?sslmode=require"),
-// applies the schema, and returns a ready-to-use Store. The
-// caller owns the returned Store and MUST call Close when done.
-//
-// A ping is performed before the schema apply so a bad DSN
-// fails fast at boot instead of silently deferring the error to
-// the first Save.
+// PoolConfig tunes the Postgres sql.DB connection pool. Zero fields
+// fall back to conservative defaults (10 open, 5 idle, 30m lifetime).
+type PoolConfig struct {
+	MaxOpenConns    int
+	MaxIdleConns    int
+	ConnMaxLifetime time.Duration
+}
+
+const (
+	defaultMaxOpenConns    = 10
+	defaultMaxIdleConns    = 5
+	defaultConnMaxLifetime = 30 * time.Minute
+)
+
+func applyPoolConfig(db *sql.DB, cfg PoolConfig) {
+	maxOpen := cfg.MaxOpenConns
+	if maxOpen <= 0 {
+		maxOpen = defaultMaxOpenConns
+	}
+	maxIdle := cfg.MaxIdleConns
+	if maxIdle <= 0 {
+		maxIdle = defaultMaxIdleConns
+	}
+	if maxIdle > maxOpen {
+		maxIdle = maxOpen
+	}
+	lifetime := cfg.ConnMaxLifetime
+	if lifetime <= 0 {
+		lifetime = defaultConnMaxLifetime
+	}
+	db.SetMaxOpenConns(maxOpen)
+	db.SetMaxIdleConns(maxIdle)
+	db.SetConnMaxLifetime(lifetime)
+}
+
+// Open opens a Postgres connection pool at dsn with default pool
+// settings, applies the schema, and returns a ready-to-use Store.
 func Open(ctx context.Context, dsn string) (*Store, error) {
+	return OpenWithPool(ctx, dsn, PoolConfig{})
+}
+
+// OpenWithPool opens a Postgres connection pool at dsn with explicit
+// pool limits, applies the schema, and returns a ready-to-use Store.
+func OpenWithPool(ctx context.Context, dsn string, pool PoolConfig) (*Store, error) {
 	if dsn == "" {
 		return nil, errors.New("postgres: empty DSN")
 	}
@@ -70,6 +105,7 @@ func Open(ctx context.Context, dsn string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("postgres: open: %w", err)
 	}
+	applyPoolConfig(db, pool)
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close() //nolint:errcheck // constructor rollback; primary error already returned
 		return nil, fmt.Errorf("postgres: ping: %w", err)

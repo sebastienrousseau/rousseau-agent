@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/sebastienrousseau/rousseau-agent/internal/config"
 	"github.com/sebastienrousseau/rousseau-agent/internal/ratelimit"
@@ -61,13 +62,18 @@ func integrationsFromConfig(cfg *config.Config) integrations.Config {
 // transport based on the merged default + per-transport policy. An
 // empty config returns a nil map — callers treat that as "no rate
 // limiting" and skip the Wrap step.
+func isRateLimitDisabled(raw string) bool {
+	return raw == "" || strings.EqualFold(raw, "off") || raw == "0"
+}
+
 func buildRateLimiters(cfg config.RateLimitConfig) (map[string]*ratelimit.KeyedLimiter, error) {
-	if cfg.Default == "" && len(cfg.PerTransport) == 0 {
+	defDisabled := isRateLimitDisabled(cfg.Default)
+	if defDisabled && len(cfg.PerTransport) == 0 {
 		return nil, nil
 	}
 	out := map[string]*ratelimit.KeyedLimiter{}
 	var defaultRate ratelimit.Rate
-	if cfg.Default != "" {
+	if !defDisabled {
 		r, err := ratelimit.ParseRate(cfg.Default)
 		if err != nil {
 			return nil, fmt.Errorf("ratelimit: default: %w", err)

@@ -44,25 +44,11 @@ ARG DEBIAN_FRONTEND=noninteractive
 # existing home directory, group memberships, and sudoers entry, and
 # keeps UID 1000 stable so `UserNS=keep-id` bind mounts stay owned
 # correctly on both sides under rootless podman.
-#
-# The host user is `seb`; the container user is `rousseau`. The
-# /home/seb compatibility shim (symlinks for .config, .ssh, workspace)
-# is created here so host-authored absolute paths resolve. Note
-# .node_modules is included — its absence is what silently breaks
-# `npm -g` when a read-only ~/.npmrc pins prefix=/home/seb/.node_modules.
 # ---------------------------------------------------------------------
 RUN usermod  -l rousseau -d /home/rousseau -m vscode \
  && groupmod -n rousseau vscode \
  && printf 'rousseau ALL=(ALL) NOPASSWD:ALL\n' > /etc/sudoers.d/rousseau \
- && chmod 0440 /etc/sudoers.d/rousseau \
- && mkdir -p /home/seb \
- && ln -sfn /home/rousseau/.config       /home/seb/.config \
- && ln -sfn /home/rousseau/.ssh          /home/seb/.ssh \
- && ln -sfn /home/rousseau/.node_modules /home/seb/.node_modules \
- && ln -sfn /workspace                   /home/seb/team-rousseau-workspace \
- && chown -h rousseau:rousseau /home/seb/.config /home/seb/.ssh \
-                               /home/seb/.node_modules \
-                               /home/seb/team-rousseau-workspace
+ && chmod 0440 /etc/sudoers.d/rousseau
 
 # ---------------------------------------------------------------------
 # Core CLI surface shared by both derived images.
@@ -112,11 +98,9 @@ RUN set -eu \
 # ---------------------------------------------------------------------
 # Environment.
 #
-# NPM_CONFIG_PREFIX is set here deliberately. The deployed Quadlet
-# bind-mounts ~/.npmrc read-only from the host, and that file pins
-# prefix=/home/seb/.node_modules. An env var takes precedence over
-# npmrc, so this repairs `npm -g` without requiring host-side edits or
-# root inside the container.
+# NPM_CONFIG_PREFIX is set here deliberately so a read-only host ~/.npmrc
+# prefix cannot break `npm -g` inside the container. An env var takes
+# precedence over npmrc without requiring host-side edits or root.
 #
 # TMPDIR points into /workspace rather than /tmp because the daemon
 # Quadlet caps /tmp at 64 MiB, which is too small for real builds. The

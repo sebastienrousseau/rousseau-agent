@@ -29,13 +29,22 @@ import (
 // tool_use/tool_result sequence (a provider rejects the next turn
 // otherwise). The error is still returned so the turn aborts.
 func (a *Agent) runTools(ctx context.Context, m Message, sessionID string) ([]Content, error) {
+	return a.runToolsWithGuard(ctx, m, sessionID, nil)
+}
+
+func (a *Agent) runToolsWithGuard(ctx context.Context, m Message, sessionID string, lg *loopGuard) ([]Content, error) {
 	uses := toolUses(m)
+	if results, tripped := a.checkLoopGuard(ctx, uses, sessionID, lg); tripped {
+		return results, ErrToolLoop
+	}
+	if a.allReadOnly(uses) {
+		if err := gate(ctx); err != nil {
+			return cancelledResults(uses, err), err
+		}
+		return a.runToolsParallel(ctx, uses, sessionID), nil
+	}
 	results := make([]Content, 0, len(uses))
 	for i, use := range uses {
-		// Between tool calls is the other safe point for pause/cancel.
-		// Steered text is deliberately NOT drained here: the message
-		// list must stay a well-formed tool_use/tool_result pair, so
-		// injections wait for the iteration boundary.
 		if err := gate(ctx); err != nil {
 			return append(results, cancelledResults(uses[i:], err)...), err
 		}

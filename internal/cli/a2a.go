@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -267,7 +268,8 @@ func a2aFetchCardRun(ctx context.Context, stdout, stderr io.Writer, endpoint str
 		return err
 	}
 	req.Header.Set("Accept", a2a.ContentTypeSpec+", application/json")
-	resp, err := http.DefaultClient.Do(req)
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("a2a fetch-card: %w", err)
 	}
