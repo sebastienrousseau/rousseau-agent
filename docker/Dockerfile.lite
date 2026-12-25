@@ -36,7 +36,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 GOOS=linux \
     go build \
-        -tags no_whatsmeow \
+        -tags "no_whatsmeow,no_opa,no_bedrock,no_otel,no_tui" \
         -trimpath \
         -ldflags="-s -w \
           -X 'github.com/sebastienrousseau/rousseau-agent/internal/cli.version=${VERSION}' \

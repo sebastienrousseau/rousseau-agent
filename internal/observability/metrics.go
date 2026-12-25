@@ -97,6 +97,13 @@ var (
 		Help: "Cron job invocations, by job id and status (ok, error, skipped).",
 	}, []string{"job", "status"})
 
+	// LLMCostUSD accumulates estimated LLM spend in US dollars,
+	// labelled by provider and model.
+	LLMCostUSD = factory.NewCounterVec(prometheus.CounterOpts{
+		Name: "rousseau_llm_cost_usd_total",
+		Help: "Estimated LLM spend in USD, by provider and model.",
+	}, []string{"provider", "model"})
+
 	// ToolCalls counts every tool invocation attempt by the agent,
 	// labelled by tool name and the approver's decision.
 	ToolCalls = factory.NewCounterVec(prometheus.CounterOpts{

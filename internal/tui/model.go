@@ -1,3 +1,5 @@
+//go:build !no_tui
+
 // Package tui implements the Bubble Tea model for the interactive chat.
 package tui
 

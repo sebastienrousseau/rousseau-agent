@@ -1,3 +1,5 @@
+//go:build !no_bedrock
+
 package bedrock
 
 import (

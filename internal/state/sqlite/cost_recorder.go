@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/sebastienrousseau/rousseau-agent/internal/model"
+	"github.com/sebastienrousseau/rousseau-agent/internal/observability"
 	"github.com/sebastienrousseau/rousseau-agent/internal/pricing"
 )
 
@@ -40,6 +41,9 @@ func NewCostRecorder(store costWriter, table pricing.Table) *CostRecorder {
 // Record satisfies [model.CostRecorder].
 func (r *CostRecorder) Record(ctx context.Context, evt model.CostEvent) error {
 	cost, _ := pricing.Estimate(evt.Usage, evt.Model, r.Table)
+	if cost > 0 {
+		observability.LLMCostUSD.WithLabelValues(evt.Provider, evt.Model).Add(cost)
+	}
 	return r.Store.Record(ctx, CostRecord{
 		SessionID: evt.SessionID,
 		Provider:  evt.Provider,
