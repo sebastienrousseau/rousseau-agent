@@ -185,7 +185,7 @@ canonical repo (`a2aproject/A2A`) has no `/conformance` or
   surface.
 - [`BUYER.md`](./BUYER.md) — who this conformance work serves
   in the enterprise procurement conversation.
-- [`GAP_ANALYSIS_2026.md`](./GAP_ANALYSIS_2026.md) — the
+- [`archive/GAP_ANALYSIS_2026.md`](./archive/GAP_ANALYSIS_2026.md) — the
   larger competitive-gap document A2A conformance is one
   workstream of.
 - [`../internal/a2a/`](../internal/a2a) — the package.

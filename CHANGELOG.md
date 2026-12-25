@@ -15,6 +15,25 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+## [v0.0.19]
+
+- **Licensing (D1 / P0.14):** Release builds and `Makefile` now inject
+  `internal/license.RawKeys` via `ROUSSEAU_LICENSE_PUBKEYS` (`LICENSE_PUBKEYS`
+  locally), making offline Ed25519 licence verification reachable in
+  signed public releases without committing private keys.
+- **Governance (D2 / P2.7):** Unattended daemons with licensed advanced
+  governance (`RBAC`, `OPA`, or multi-party rules) now require an API
+  provider (`anthropic`, `openai`, `bedrock`, `vertex`) by default so
+  the native in-process approver chain governs every tool call
+  (`claudecli.allow_licensed_governance: true` opts out explicitly).
+- **Documentation (D3):** Archived historical plans, gap analyses, and
+  comparative positioning notes under `docs/archive/` with an archive
+  index; updated all cross-references.
+- **Verification (P0.7):** Added the `sandbox-smoke` CI job exercising
+  real `nsjail` and gVisor `runsc` binaries against
+  `internal/tools/sandbox` smoke tests (zero skips allowed).
+- **Helm:** Bumped `appVersion` to `v0.0.19`.
+
 ## [v0.0.18]
 
 - **Licensing:** rousseau-agent is dual-licensed under Apache-2.0 OR

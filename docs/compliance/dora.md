@@ -61,7 +61,7 @@ Operator-side. rousseau supports the framework's implementation
 by providing:
 
 - **Documented architecture** — see
-  [`../GAP_ANALYSIS_2026.md`](../GAP_ANALYSIS_2026.md) for
+  [`../archive/GAP_ANALYSIS_2026.md`](../archive/GAP_ANALYSIS_2026.md) for
   the maintainer's own self-assessment against
   operational-resilience criteria.
 - **Container security posture** —

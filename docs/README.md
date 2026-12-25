@@ -50,12 +50,6 @@ published at <https://rousseau-agent.com>.
 - [Reliability & Calibration](reliability.md)
 - [Demo & Onboarding](demo/README.md)
 
-## Historical & Comparative Analyses
+## Historical & Comparative Archive
 
-- [Why Not Hermes](WHY_NOT_HERMES.md)
-- [Why Not OpenClaw](WHY_NOT_OPENCLAW.md)
-- [Why Not TrustClaw](WHY_NOT_TRUSTCLAW.md)
-- [Why Not ZeroClaw](WHY_NOT_ZEROCLAW.md)
-- [Competitors (2026-09)](COMPETITORS.md) and [Competitors (2026-07-12)](COMPETITORS_2026_07_12.md)
-- [Legacy Roadmap (Superseded)](ROADMAP.md)
-- [Legacy July 2026 Implementation Plan (Superseded)](IMPLEMENTATION_PLAN_2026_07_16.md)
+- [Archive Index (Historical Plans, Gap Analyses & Comparisons)](archive/README.md)
