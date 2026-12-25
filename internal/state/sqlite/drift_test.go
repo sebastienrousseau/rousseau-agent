@@ -314,8 +314,8 @@ func TestCronStore_ListFailsOnClosedDB(t *testing.T) {
 func TestCronStore_ListScanFailsOnNullName(t *testing.T) {
 	db := driftDB(t, `
 CREATE TABLE cron_jobs (id TEXT, name TEXT, cron_expr TEXT, prompt TEXT,
-    deliver_to TEXT, enabled INTEGER, created_at TEXT, last_run_at TEXT);
-INSERT INTO cron_jobs VALUES ('j1', NULL, '@daily', 'p', 'd', 1, '2026-01-01T00:00:00.000Z', NULL);`)
+    deliver_to TEXT, enabled INTEGER, created_at TEXT, last_run_at TEXT, next_run_at TEXT);
+INSERT INTO cron_jobs VALUES ('j1', NULL, '@daily', 'p', 'd', 1, '2026-01-01T00:00:00.000Z', NULL, NULL);`)
 
 	_, err := (&CronStore{db: db}).List(context.Background())
 	require.Error(t, err)

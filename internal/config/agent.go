@@ -84,6 +84,15 @@ type AgentConfig struct {
 	// ParallelTools caps concurrent execution of side-effect-free
 	// tools within a single response. Default 4; negative forces serial.
 	ParallelTools int `mapstructure:"parallel_tools"`
+	// Budget configures per-sender daily spend caps.
+	Budget BudgetConfig `mapstructure:"budget"`
+}
+
+// BudgetConfig configures daily LLM spend limits.
+type BudgetConfig struct {
+	// PerSenderUSDPerDay caps estimated daily USD spend per sender
+	// (resets at UTC midnight). Zero disables budget enforcement.
+	PerSenderUSDPerDay float64 `mapstructure:"per_sender_usd_per_day"`
 }
 
 // SkillBundlesConfig is the operator-facing view of the

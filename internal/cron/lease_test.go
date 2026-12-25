@@ -53,3 +53,24 @@ func TestMemoryLeaseStore_ExpiresAfterTTL(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, ok)
 }
+
+func TestScheduler_SyncPersistsNextRun(t *testing.T) {
+	ctx := context.Background()
+	s, err := sqlitestore.Open(ctx, ":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close() }) //nolint:errcheck // test cleanup
+	cs, err := sqlitestore.NewCronStore(ctx, s)
+	require.NoError(t, err)
+	require.NoError(t, cs.Put(ctx, sqlitestore.CronJob{
+		ID: "j1", Name: "daily", CronExpr: "0 9 * * *", Prompt: "hi", Enabled: true,
+	}))
+
+	sched := New(Config{Store: cs, Runner: &countingRunner{}, Leases: cs})
+	require.NoError(t, sched.Start(ctx))
+	t.Cleanup(func() { _ = sched.Shutdown(context.Background()) }) //nolint:errcheck // test cleanup
+
+	jobs, err := cs.List(ctx)
+	require.NoError(t, err)
+	require.Len(t, jobs, 1)
+	assert.NotNil(t, jobs[0].NextRunAt)
+}

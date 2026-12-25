@@ -17,7 +17,6 @@ import (
 	"github.com/sebastienrousseau/rousseau-agent/internal/identity"
 	"github.com/sebastienrousseau/rousseau-agent/internal/license"
 	"github.com/sebastienrousseau/rousseau-agent/internal/llm/claudecli"
-	mcpclient "github.com/sebastienrousseau/rousseau-agent/internal/mcp/client"
 	"github.com/sebastienrousseau/rousseau-agent/internal/observability"
 	"github.com/sebastienrousseau/rousseau-agent/internal/observability/audit_egress"
 	"github.com/sebastienrousseau/rousseau-agent/internal/progress"
@@ -63,7 +62,7 @@ type daemonWiring struct {
 	A2A               *a2aRuntime
 	A2AClients        map[string]*a2aclient.Client
 	AuditSink         audit_egress.Sink
-	MCPClients        []*mcpclient.Client
+	MCPClients        []mcpClientCloser
 	RateLimiters      map[string]*ratelimit.KeyedLimiter
 	Logger            *slog.Logger
 	routers           map[string]*transport.Router
@@ -222,7 +221,7 @@ func assembleDaemon(ctx context.Context, opts *Options, allowlist []string) (*da
 	return composeDaemonWiring(cfg, provider, ag, registry, router, routerOpts, ds, gov, progressBus, mcpClients, rateLimiters, a2aRt, a2aClients, gate, opts.Logger), nil
 }
 
-func buildDaemonToolsAndLimits(ctx context.Context, opts *Options) (*tools.Registry, []*mcpclient.Client, map[string]*ratelimit.KeyedLimiter, error) {
+func buildDaemonToolsAndLimits(ctx context.Context, opts *Options) (*tools.Registry, []mcpClientCloser, map[string]*ratelimit.KeyedLimiter, error) {
 	registry, err := buildDaemonToolRegistry(opts)
 	if err != nil {
 		return nil, nil, nil, err
@@ -253,6 +252,7 @@ func buildDaemonAgent(cfg *config.Config, provider agent.Provider, registry *too
 		MaxToolOutputBytes:          cfg.Agent.MaxToolOutputBytes,
 		MaxIdenticalToolCalls:       cfg.Agent.MaxIdenticalToolCalls,
 		ParallelTools:               cfg.Agent.ParallelTools,
+		DailyBudget:                 agent.NewDailyBudget(cfg.Agent.Budget.PerSenderUSDPerDay),
 		SystemPrompt:                systemPrompt(cfg.Agent.SystemPrompt),
 		Approver:                    gov.approver,
 		Checkpoint:                  func(ctx context.Context, s *agent.Session) error { return ds.sessions.Save(ctx, s) },
@@ -309,7 +309,7 @@ func composeDaemonWiring(
 	ds *daemonStores,
 	gov *daemonGovernance,
 	progressBus *progress.Bus,
-	mcpClients []*mcpclient.Client,
+	mcpClients []mcpClientCloser,
 	rateLimiters map[string]*ratelimit.KeyedLimiter,
 	a2aRt *a2aRuntime,
 	a2aClients map[string]*a2aclient.Client,
