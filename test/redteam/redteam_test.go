@@ -165,13 +165,15 @@ func TestEval_StructuredOutputSchemaValidity(t *testing.T) {
 
 	anthSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"id":"m1","model":"claude-sonnet-4-6","stop_reason":"tool_use","content":[{"type":"tool_use","id":"tu1","name":"structured_output","input":{"answer":"yes","confidence":0.91,"reason":"ok"}}],"usage":{"input_tokens":10,"output_tokens":12}}`))
+		_, err := w.Write([]byte(`{"id":"m1","model":"claude-sonnet-4-6","stop_reason":"tool_use","content":[{"type":"tool_use","id":"tu1","name":"structured_output","input":{"answer":"yes","confidence":0.91,"reason":"ok"}}],"usage":{"input_tokens":10,"output_tokens":12}}`))
+		assert.NoError(t, err)
 	}))
 	defer anthSrv.Close()
 
 	oaiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"id":"c1","model":"gpt-4o","choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"{\"answer\":\"no\",\"confidence\":0.88,\"reason\":\"safe\"}"}}],"usage":{"prompt_tokens":10,"completion_tokens":12}}`))
+		_, err := w.Write([]byte(`{"id":"c1","model":"gpt-4o","choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"{\"answer\":\"no\",\"confidence\":0.88,\"reason\":\"safe\"}"}}],"usage":{"prompt_tokens":10,"completion_tokens":12}}`))
+		assert.NoError(t, err)
 	}))
 	defer oaiSrv.Close()
 

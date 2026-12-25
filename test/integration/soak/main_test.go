@@ -67,7 +67,7 @@ func TestSoak(t *testing.T) {
 	notes := []string{
 		fmt.Sprintf("provider calls: %d", graph.provider.calls.Load()),
 		fmt.Sprintf("turns completed: %d", graph.turns.Load()),
-		fmt.Sprintf("graph: Supervisor(TurnLimiter(Router(Agent+SQLite+MCP)))"),
+		"graph: Supervisor(TurnLimiter(Router(Agent+SQLite+MCP)))",
 		fmt.Sprintf("baseline sampled after: %s", baselineAfter),
 		fmt.Sprintf("runtime.NumCPU: %d", runtime.NumCPU()),
 	}
