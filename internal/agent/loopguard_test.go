@@ -61,7 +61,7 @@ func (p *multiToolProvider) Complete(_ context.Context, _ Request) (Response, er
 		p.step++
 		in := json.RawMessage(`{"n":1}`)
 		if !p.sameInput {
-			in, _ = json.Marshal(map[string]int{"n": p.step})
+			in, _ = json.Marshal(map[string]int{"n": p.step}) //nolint:errcheck // map[string]int always marshals
 		}
 		return Response{
 			StopReason: StopToolUse,
@@ -151,7 +151,8 @@ func TestLoopGuard_EvictsOldestAtCapacity(t *testing.T) {
 	assert.Nil(t, newLoopGuard(-1))
 	g := newLoopGuard(0)
 	for i := 0; i <= loopGuardCapacity+2; i++ {
-		raw, _ := json.Marshal(i)
+		raw, err := json.Marshal(i)
+		require.NoError(t, err)
 		assert.False(t, g.record("tool", raw))
 	}
 	assert.LessOrEqual(t, len(g.counts), loopGuardCapacity)

@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -45,7 +46,7 @@ func TestVerifyAgentCard_MatchesKidAndUsesJCS(t *testing.T) {
 func TestJCSCanonical_EdgeCases(t *testing.T) {
 	got, err := jcsCanonical(map[string]any{
 		"f":   false,
-		"neg": -0.0,
+		"neg": math.Copysign(0, -1),
 		"int": int64(42),
 	})
 	require.NoError(t, err)

@@ -18,10 +18,11 @@ func TestCompleteStructured_SendsForcedToolChoice(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&seen))
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{
+		_, err := w.Write([]byte(`{
 			"id":"v_1","type":"message","role":"assistant","stop_reason":"tool_use",
 			"content":[{"type":"tool_use","id":"tu_1","name":"structured_output","input":{"answer":"no","confidence":0.8}}]
-		}`)) //nolint:errcheck
+		}`))
+		require.NoError(t, err)
 	}))
 	defer srv.Close()
 

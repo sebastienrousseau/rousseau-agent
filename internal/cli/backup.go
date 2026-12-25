@@ -121,12 +121,12 @@ func copyFileAtomic(src, dst string) error {
 		return fmt.Errorf("restore: create temp file: %w", err)
 	}
 	if _, err := io.Copy(out, in); err != nil {
-		_ = out.Close()
-		_ = os.Remove(tmp)
+		_ = out.Close()    //nolint:errcheck // best-effort cleanup on copy error
+		_ = os.Remove(tmp) //nolint:errcheck // best-effort cleanup on copy error
 		return fmt.Errorf("restore: copy backup: %w", err)
 	}
 	if err := out.Close(); err != nil {
-		_ = os.Remove(tmp)
+		_ = os.Remove(tmp) //nolint:errcheck // best-effort cleanup on close error
 		return fmt.Errorf("restore: close temp file: %w", err)
 	}
 	return os.Rename(tmp, dst)

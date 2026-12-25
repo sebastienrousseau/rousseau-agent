@@ -46,7 +46,7 @@ func (p *Provider) CompleteStructured(ctx context.Context, req model.Request, sc
 			if len(b.Input) == 0 {
 				return nil, errors.New("anthropic: structured: empty tool_use input")
 			}
-			return json.RawMessage(b.Input), nil
+			return b.Input, nil
 		}
 	}
 	return nil, fmt.Errorf("anthropic: structured: response lacked %s tool_use block", structuredToolName)

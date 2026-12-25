@@ -47,8 +47,8 @@ func TestSoakFullGraph(t *testing.T) {
 	mcpDone := make(chan error, 1)
 	go func() { mcpDone <- mcpSrv.Serve(ctx, mcpInR, mcpOutW) }()
 	defer func() {
-		_ = mcpInW.Close()
-		_ = mcpOutR.Close()
+		_ = mcpInW.Close()  //nolint:errcheck // test cleanup
+		_ = mcpOutR.Close() //nolint:errcheck // test cleanup
 		<-mcpDone
 	}()
 

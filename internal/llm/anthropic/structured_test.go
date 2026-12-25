@@ -22,12 +22,13 @@ func TestCompleteStructured_ForcesToolChoiceAndReturnsInput(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, json.Unmarshal(body, &seenBody))
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{
+		_, err = w.Write([]byte(`{
 			"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-4-6",
 			"stop_reason":"tool_use",
 			"content":[{"type":"tool_use","id":"tu_1","name":"structured_output","input":{"answer":"yes","confidence":0.9}}],
 			"usage":{"input_tokens":10,"output_tokens":5}
-		}`)) //nolint:errcheck // test fixture
+		}`))
+		require.NoError(t, err)
 	}))
 	defer server.Close()
 

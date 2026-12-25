@@ -68,12 +68,12 @@ type Transcriber interface {
 
 // Client is a transport.Transport backed by the Telegram Bot API.
 type Client struct {
-	cfg     Config
-	logger  *slog.Logger
-	http    *http.Client
-	stopped atomic.Bool
-	mu      sync.Mutex
-	offset  int64
+	cfg      Config
+	logger   *slog.Logger
+	http     *http.Client
+	stopped  atomic.Bool
+	mu       sync.Mutex
+	offset   int64
 	inflight *transport.Inflight
 	backoff  *transport.Backoff
 }
