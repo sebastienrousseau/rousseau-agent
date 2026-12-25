@@ -1,3 +1,5 @@
+//go:build !no_vertex
+
 // Package vertex implements model.Provider on top of Google Vertex
 // AI's Anthropic-on-Vertex REST endpoint.
 //

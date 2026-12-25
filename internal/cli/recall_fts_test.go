@@ -1,3 +1,5 @@
+//go:build !no_postgres
+
 package cli
 
 import (

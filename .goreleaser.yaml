@@ -50,8 +50,8 @@ builds:
       - -X github.com/sebastienrousseau/rousseau-agent/internal/cli.buildDate={{.Date}}
       - -X github.com/sebastienrousseau/rousseau-agent/internal/license.RawKeys={{ if index .Env "ROUSSEAU_LICENSE_PUBKEYS" }}{{ .Env.ROUSSEAU_LICENSE_PUBKEYS }}{{ end }}
 
-  # `rousseau-lite` — same source built with -tags no_whatsmeow.
-  # ~14% smaller binary for operators who don't need WhatsApp.
+  # `rousseau-lite` — single-node slim binary (~25 MB) with optional
+  # enterprise/cloud modules compiled out.
   - id: rousseau-lite
     main: ./cmd/rousseau
     binary: rousseau
@@ -59,6 +59,13 @@ builds:
       - CGO_ENABLED=0
     tags:
       - no_whatsmeow
+      - no_opa
+      - no_bedrock
+      - no_otel
+      - no_tui
+      - no_postgres
+      - no_vertex
+      - no_openai
     goos:
       - linux
     goarch:

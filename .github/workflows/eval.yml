@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+name: eval
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 4 * * 0'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  eval-suite:
+    name: eval and redteam
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.26.12'
+          cache: true
+      - name: Run red-team risk approver, structured output, and semantic routing evals
+        run: |
+          set -euo pipefail
+          go test -v -race -count=1 ./test/redteam/... | tee /tmp/eval.log
+          {
+            echo "## Eval & Red-Team Summary"
+            grep -E 'REDTEAM_RATES|STRUCTURED_VALID|ROUTING_EVAL' /tmp/eval.log || true
+          } >> "$GITHUB_STEP_SUMMARY"

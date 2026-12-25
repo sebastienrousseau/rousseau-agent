@@ -23,6 +23,7 @@ func base64Encode(b []byte) string { return base64.StdEncoding.EncodeToString(b)
 // Config configures the Anthropic Provider.
 type Config struct {
 	APIKey    string
+	BaseURL   string
 	Model     string
 	MaxTokens int64
 }
@@ -45,8 +46,12 @@ func New(cfg Config) (*Provider, error) {
 	if cfg.MaxTokens == 0 {
 		cfg.MaxTokens = 4096
 	}
+	opts := []option.RequestOption{option.WithAPIKey(cfg.APIKey)}
+	if cfg.BaseURL != "" {
+		opts = append(opts, option.WithBaseURL(cfg.BaseURL))
+	}
 	return &Provider{
-		client: sdk.NewClient(option.WithAPIKey(cfg.APIKey)),
+		client: sdk.NewClient(opts...),
 		cfg:    cfg,
 	}, nil
 }
