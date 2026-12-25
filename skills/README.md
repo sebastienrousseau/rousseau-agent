@@ -45,7 +45,14 @@ allowed-signers file — same mechanism git uses for SSH-signed commits.
 
 ## Adding your own
 
-Drop a Markdown file into `~/.local/share/rousseau/skills/`. Restart
+Install the bundled skills into any compatible agent workspace via the
+`agentskills.io` CLI:
+
+```bash
+npx skills add sebastienrousseau/rousseau-agent
+```
+
+Or drop a Markdown file into `~/.local/share/rousseau/skills/`. Restart
 the daemon (`systemctl --user restart rousseau-agent`). Verify with:
 
 ```bash

@@ -47,9 +47,10 @@ type Options struct {
 func NewRoot(opts *Options) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "rousseau",
-		Short: "rousseau — a private, enterprise-grade coding assistant",
-		Long: "rousseau is a coding assistant that runs in your terminal, powered by Anthropic Claude.\n" +
-			"It ships a Bubble Tea TUI, a small tool registry, and durable session state.",
+		Short: "rousseau — self-hosted governed AI agent daemon",
+		Long: "rousseau is a self-hosted AI agent daemon for regulated environments.\n" +
+			"Single static Go binary bridging chat transports to governed LLM turns with\n" +
+			"OPA policy, sandboxing, MCP/A2A support, and tamper-evident audit trails.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		PersistentPreRunE: func(_ *cobra.Command, _ []string) error {
@@ -78,6 +79,8 @@ func NewRoot(opts *Options) *cobra.Command {
 	root.AddCommand(newAuditCmd())
 	root.AddCommand(newSessionCmd(opts))
 	root.AddCommand(newMigrateCmd(opts))
+	root.AddCommand(newBackupCmd(opts))
+	root.AddCommand(newRestoreCmd(opts))
 	root.AddCommand(newCronCmd(opts))
 	root.AddCommand(newMCPCmd(opts))
 	root.AddCommand(newSkillsCmd(opts))

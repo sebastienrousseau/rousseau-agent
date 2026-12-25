@@ -33,6 +33,7 @@ permissions:
 jobs:
   twice:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       GOTOOLCHAIN: local
       GOFLAGS: -buildvcs=false
@@ -106,6 +107,7 @@ jobs:
   # scripts, so its digest is not a stable signal. The pinned input is.
   image-inputs:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Release image has no dotfiles; builder pin is reproducible

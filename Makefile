@@ -1,4 +1,4 @@
-.PHONY: help setup build install test test-race lint vet vuln check clean tidy fmt bench fuzz \
+.PHONY: help setup build go-install test test-race lint vet vuln check clean tidy fmt bench fuzz \
         image image-base image-builder image-daemon image-distroless image-lite \
         images quadlet-install quadlet-status deploy container-check cover cover-html cover-gate \
         complexity complexity-baseline filesize filesize-baseline install-test
@@ -86,7 +86,7 @@ build: ## Build the binary
 	@mkdir -p bin
 	@go build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN) ./cmd/rousseau
 
-install: ## Install the binary to $GOBIN
+go-install: ## Install the binary to $GOBIN
 	@go install -trimpath -ldflags="$(LDFLAGS)" ./cmd/rousseau
 
 clean: ## Remove build artifacts

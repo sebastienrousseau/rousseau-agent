@@ -68,15 +68,14 @@ type Transcriber interface {
 
 // Client is a transport.Transport backed by the Telegram Bot API.
 type Client struct {
-	cfg     Config
-	logger  *slog.Logger
-	http    *http.Client
-	stopped atomic.Bool
-	mu      sync.Mutex
-	offset  int64
-	// inflight runs each update off the poll loop (see
-	// transport.Inflight); nil (inline) outside Start.
+	cfg      Config
+	logger   *slog.Logger
+	http     *http.Client
+	stopped  atomic.Bool
+	mu       sync.Mutex
+	offset   int64
 	inflight *transport.Inflight
+	backoff  *transport.Backoff
 }
 
 // New constructs a Client. Token is required.
@@ -110,6 +109,7 @@ func (c *Client) Start(ctx context.Context, handler transport.Handler) error {
 	c.logger.Info("telegram.started")
 	c.inflight = new(transport.Inflight)
 	defer c.inflight.Wait()
+	bo := transport.DefaultBackoff(c.backoff)
 	for {
 		if c.stopped.Load() || ctx.Err() != nil {
 			return ctx.Err()
@@ -120,13 +120,12 @@ func (c *Client) Start(ctx context.Context, handler transport.Handler) error {
 				return ctx.Err()
 			}
 			c.logger.Warn("telegram.poll_failed", slog.String("err", err.Error()))
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(2 * time.Second):
-				continue
+			if err := bo.Wait(ctx); err != nil {
+				return err
 			}
+			continue
 		}
+		bo.Reset()
 		for _, u := range updates {
 			c.inflight.Do(func() { c.route(ctx, u, handler) })
 		}

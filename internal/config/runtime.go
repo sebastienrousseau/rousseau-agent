@@ -185,4 +185,13 @@ type StateConfig struct {
 	// it. SQLite only: a Postgres upgrade needs an operator-taken
 	// backup.
 	AutoMigrate bool `mapstructure:"auto_migrate"`
+	// Postgres tunes the Postgres connection pool when driver is "postgres".
+	Postgres PostgresPoolConfig `mapstructure:"postgres"`
+}
+
+// PostgresPoolConfig tunes database/sql pool settings for Postgres.
+type PostgresPoolConfig struct {
+	MaxOpenConns    int           `mapstructure:"max_open_conns"`
+	MaxIdleConns    int           `mapstructure:"max_idle_conns"`
+	ConnMaxLifetime time.Duration `mapstructure:"conn_max_lifetime"`
 }

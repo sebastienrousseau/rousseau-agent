@@ -61,8 +61,9 @@ func TestStart_BackoffElapsesAndRedials(t *testing.T) {
 		},
 	}, silentLogger())
 	require.NoError(t, err)
+	c.backoff = transport.NewBackoffWithSchedule([]time.Duration{20 * time.Millisecond, 40 * time.Millisecond})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2500*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	err = c.Start(ctx, noopHandler())
 	assert.ErrorIs(t, err, context.DeadlineExceeded)

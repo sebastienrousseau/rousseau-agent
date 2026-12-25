@@ -66,6 +66,11 @@ jobs:
             *)                           echo "duration=5m"  >> "$GITHUB_OUTPUT" ;;
           esac
 
+      - name: Security doctor check against shipped Quadlet
+        run: |
+          go build -trimpath -o /tmp/rousseau-soak ./cmd/rousseau
+          /tmp/rousseau-soak doctor --security --quadlet docker/rousseau-agent.container --json
+
       - name: Run soak
         env:
           SOAK_DURATION: ${{ steps.pick.outputs.duration }}

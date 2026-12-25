@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+cff-version: 1.2.0
+title: "rousseau-agent"
+message: "If you use rousseau-agent in your research or engineering documentation, please cite it using these metadata."
+type: software
+authors:
+  - family-names: Rousseau
+    given-names: Sebastien
+    website: "https://sebastienrousseau.com"
+repository-code: "https://github.com/sebastienrousseau/rousseau-agent"
+url: "https://rousseau-agent.com"
+license: Apache-2.0 OR MIT
+version: "0.0.18"
+date-released: "2026-12-24"
+keywords:
+  - ai-agent
+  - self-hosted
+  - governance
+  - mcp
+  - a2a
+  - go

@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+repos:
+  - repo: local
+    hooks:
+      - id: go-vet
+        name: go vet
+        entry: go vet ./...
+        language: system
+        pass_filenames: false
+      - id: depcheck
+        name: depcheck
+        entry: bash scripts/depcheck.sh
+        language: system
+        pass_filenames: false
+      - id: complexity-gate
+        name: complexity ratchet
+        entry: bash scripts/complexity-gate.sh check
+        language: system
+        pass_filenames: false
+      - id: file-size-gate
+        name: file-size ratchet
+        entry: bash scripts/file-size-gate.sh check
+        language: system
+        pass_filenames: false
+      - id: standards-check
+        name: standards and plan check
+        entry: bash scripts/check-standards.sh
+        language: system
+        pass_filenames: false

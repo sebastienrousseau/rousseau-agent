@@ -138,14 +138,8 @@ func VerifyAgentCard(card AgentCard, trustedKeys []ed25519.PublicKey) error {
 			continue
 		}
 		signingInput := entry.Protected + "." + payload
-		for _, key := range trustedKeys {
-			if ed25519.Verify(key, []byte(signingInput), sig) {
-				// Optional belt-and-braces: header.kid, when
-				// present, must match one of the trusted keys we
-				// tried. It's advisory — we already verified.
-				_ = hdr.Kid
-				return nil
-			}
+		if verifyWithKid(trustedKeys, hdr.Kid, []byte(signingInput), sig) {
+			return nil
 		}
 		lastErr = ErrCardBadSignature
 	}
@@ -185,14 +179,28 @@ func canonicalSigningInput(card AgentCard, pub ed25519.PublicKey) (signingInputP
 	}, nil
 }
 
-// canonicalPayload returns the base64url-encoded canonical JSON of
-// the card with signatures[] emptied. Emptying (not deleting) the
-// slice preserves round-trip stability: signing → serialising →
-// re-parsing → verifying produces the same bytes.
+func verifyWithKid(trustedKeys []ed25519.PublicKey, kid string, msg, sig []byte) bool {
+	if kid != "" {
+		for _, key := range trustedKeys {
+			if base64.RawURLEncoding.EncodeToString(key) == kid {
+				return ed25519.Verify(key, msg, sig)
+			}
+		}
+	}
+	for _, key := range trustedKeys {
+		if ed25519.Verify(key, msg, sig) {
+			return true
+		}
+	}
+	return false
+}
+
+// canonicalPayload returns the base64url-encoded RFC 8785 JCS canonical
+// JSON of the card with signatures[] emptied.
 func canonicalPayload(card AgentCard) (string, error) {
 	stripped := card
 	stripped.Signatures = nil
-	blob, err := json.Marshal(stripped)
+	blob, err := jcsCanonical(stripped)
 	if err != nil {
 		return "", fmt.Errorf("a2a: marshal canonical card: %w", err)
 	}

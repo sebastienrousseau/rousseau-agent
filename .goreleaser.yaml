@@ -2,6 +2,9 @@ version: 2
 
 project_name: rousseau-agent
 
+release:
+  name_template: "{{ .ProjectName }} {{ .Version }}"
+
 before:
   hooks:
     - go mod tidy
@@ -101,6 +104,27 @@ archives:
 checksum:
   name_template: "checksums.txt"
   algorithm: sha256
+
+nfpms:
+  - id: packages
+    package_name: rousseau-agent
+    ids: [rousseau]
+    vendor: Sebastien Rousseau
+    homepage: https://rousseau-agent.com
+    maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+    description: Self-hosted governed AI agent daemon for regulated environments
+    license: Apache-2.0 OR MIT
+    formats:
+      - deb
+      - rpm
+    bindir: /usr/bin
+    contents:
+      - src: LICENSE-APACHE
+        dst: /usr/share/doc/rousseau-agent/LICENSE-APACHE
+      - src: LICENSE-MIT
+        dst: /usr/share/doc/rousseau-agent/LICENSE-MIT
+      - src: SECURITY.md
+        dst: /usr/share/doc/rousseau-agent/SECURITY.md
 
 # SBOM per release — CycloneDX format from anchore/syft. Consumers can
 # audit the exact set of packages that went into the binary.

@@ -1,9 +1,13 @@
+//go:build !no_tui
+
 package cli
 
 import (
 	"context"
 	"database/sql"
+	"io"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,6 +46,8 @@ func TestChatCmd_RunsTUIUntilContextCancelled(t *testing.T) {
 
 	cmd := newChatCmd(opts)
 	cmd.SetContext(ctx)
+	cmd.SetIn(strings.NewReader(""))
+	cmd.SetOut(io.Discard)
 
 	done := make(chan error, 1)
 	go func() { done <- cmd.RunE(cmd, nil) }()
@@ -96,6 +102,8 @@ func TestChatCmd_ResumesExistingSession(t *testing.T) {
 	cmd := newChatCmd(opts)
 	require.NoError(t, cmd.Flags().Set("session", existing.ID))
 	cmd.SetContext(ctx)
+	cmd.SetIn(strings.NewReader(""))
+	cmd.SetOut(io.Discard)
 
 	done := make(chan error, 1)
 	go func() { done <- cmd.RunE(cmd, nil) }()

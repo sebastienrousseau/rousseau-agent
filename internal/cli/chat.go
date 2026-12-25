@@ -1,23 +1,15 @@
+//go:build !no_tui
+
 package cli
 
 import (
-	"context"
-	"errors"
 	"fmt"
-	"log/slog"
-	"os"
-	"path/filepath"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 
 	"github.com/sebastienrousseau/rousseau-agent/internal/agent"
 	"github.com/sebastienrousseau/rousseau-agent/internal/agent/subagent"
-	"github.com/sebastienrousseau/rousseau-agent/internal/config"
-	"github.com/sebastienrousseau/rousseau-agent/internal/state"
-	pgstore "github.com/sebastienrousseau/rousseau-agent/internal/state/postgres"
-	sqlitestore "github.com/sebastienrousseau/rousseau-agent/internal/state/sqlite"
 	"github.com/sebastienrousseau/rousseau-agent/internal/tools"
 	"github.com/sebastienrousseau/rousseau-agent/internal/tools/builtin"
 	"github.com/sebastienrousseau/rousseau-agent/internal/tui"
@@ -90,7 +82,12 @@ func newChatCmd(opts *Options) *cobra.Command {
 			}
 
 			model := tui.New(ag, store, opts.Logger, session)
-			program := tea.NewProgram(model, tea.WithAltScreen(), tea.WithContext(ctx))
+			program := tea.NewProgram(model,
+				tea.WithAltScreen(),
+				tea.WithContext(ctx),
+				tea.WithInput(cmd.InOrStdin()),
+				tea.WithOutput(cmd.OutOrStdout()),
+			)
 			// Bind the approver to the program's Send after the
 			// program exists but before Run — Send is safe on any
 			// goroutine and messages are buffered until Run starts
@@ -105,83 +102,4 @@ func newChatCmd(opts *Options) *cobra.Command {
 	cmd.Flags().StringVar(&sessionID, "session", "", "resume an existing session by id")
 	cmd.Flags().StringVar(&title, "title", "", "title for a new session")
 	return cmd
-}
-
-// openStore dispatches to the driver named in cfg.Driver. Empty
-// driver defaults to sqlite so existing single-replica installs
-// keep working with no config change. Postgres requires cfg.DSN;
-// misconfiguration is surfaced at Open time (fail-fast) rather
-// than deferred to the first Save.
-func openStore(ctx context.Context, cfg config.StateConfig) (state.Store, error) {
-	driver := cfg.Driver
-	if driver == "" {
-		driver = "sqlite"
-	}
-	switch driver {
-	case "sqlite":
-		path := cfg.Path
-		if path == "" {
-			home, err := os.UserHomeDir()
-			if err != nil {
-				return nil, fmt.Errorf("resolve home: %w", err)
-			}
-			path = filepath.Join(home, ".local", "share", "rousseau", "sessions.db")
-		}
-		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-			return nil, fmt.Errorf("create state dir: %w", err)
-		}
-		st, err := sqlitestore.Open(ctx, path)
-		if errors.Is(err, sqlitestore.ErrNeedsMigration) && cfg.AutoMigrate {
-			rep, merr := sqlitestore.Migrate(ctx, path, sqlitestore.MigrateOptions{})
-			if merr != nil {
-				return nil, needsOperator(fmt.Errorf("state.auto_migrate: %w", merr))
-			}
-			slog.Default().Info("state.migrated", "from", rep.FromVersion, "to", rep.ToVersion,
-				"sessions", rep.Sessions, "messages", rep.Messages, "keys", len(rep.Keys), "backup", rep.Backup)
-			st, err = sqlitestore.Open(ctx, path)
-		}
-		if errors.Is(err, sqlitestore.ErrNeedsMigration) {
-			return nil, needsOperator(err)
-		}
-		return st, err
-	case "postgres":
-		if cfg.DSN == "" {
-			return nil, fmt.Errorf("state driver=postgres requires state.dsn (e.g. postgres://user:pass@host:5432/db?sslmode=require)")
-		}
-		st, err := pgstore.Open(ctx, cfg.DSN)
-		if errors.Is(err, pgstore.ErrNeedsMigration) {
-			return nil, needsOperator(err)
-		}
-		return st, err
-	default:
-		return nil, fmt.Errorf("unknown state driver %q (want \"sqlite\" or \"postgres\")", driver)
-	}
-}
-
-func loadOrCreateSession(ctx context.Context, store state.Store, id, title string) (*agent.Session, error) {
-	if id != "" {
-		sess, err := store.Load(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		return sess, nil
-	}
-	if title == "" {
-		title = "chat " + time.Now().UTC().Format("2006-01-02 15:04")
-	}
-	sess := agent.NewSession(title)
-	if err := store.Save(ctx, sess); err != nil {
-		return nil, err
-	}
-	return sess, nil
-}
-
-func systemPrompt(override string) string {
-	if override != "" {
-		return override
-	}
-	return `You are rousseau, a careful, concise coding assistant running in a terminal.
-When you need to inspect the filesystem or run commands, prefer the smallest tool that answers the question.
-Never fabricate file contents; use the read tool. Never invent shell output; use the bash tool.
-When you finish a turn, summarise what changed and what the user should verify.`
 }

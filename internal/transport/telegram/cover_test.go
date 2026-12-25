@@ -167,7 +167,8 @@ func TestStart_BackoffElapsesAndRepolls(t *testing.T) {
 	defer srv.Close()
 
 	c := newTestClient(t, Config{BaseURL: srv.URL, HTTPClient: srv.Client(), PollTimeout: 10 * time.Millisecond})
-	ctx, cancel := context.WithTimeout(context.Background(), 2500*time.Millisecond)
+	c.backoff = transport.NewBackoffWithSchedule([]time.Duration{20 * time.Millisecond, 40 * time.Millisecond})
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	assert.ErrorIs(t, c.Start(ctx, transport.HandlerFunc(
 		func(context.Context, transport.IncomingMessage) (string, error) { return "", nil })), context.DeadlineExceeded)

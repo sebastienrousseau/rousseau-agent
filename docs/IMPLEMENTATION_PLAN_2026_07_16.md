@@ -1,5 +1,8 @@
 # Implementation plan — closing the 2026-07-12 competitor gaps (2026-07-16)
 
+> **Superseded on 2026-12-24** by [`docs/IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md).
+> Retained as historical reference; do not open new work against this file.
+
 > **STATUS (2026-08-29): shipped in full.** All 11 work items (§1–§11) landed
 > between 2026-07-16 and 2026-08-29. This doc is retained for historical
 > reference and for the engineer-level detail (file paths, function

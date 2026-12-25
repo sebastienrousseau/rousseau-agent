@@ -1,3 +1,5 @@
+//go:build !no_bedrock
+
 // Package bedrock implements model.Provider on top of AWS Bedrock's
 // InvokeModel API. Bedrock hosts Anthropic's Claude models (and
 // others) using SigV4 auth via the standard AWS SDK credential chain

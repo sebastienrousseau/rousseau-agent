@@ -33,6 +33,11 @@ four-digit number, and `<slug>` is a short kebab-case summary
 Numbers are assigned in incident-open order, not filed-order.
 Gaps allowed for redacted / private incidents.
 
+## Published Postmortems
+
+- [0001: WhatsApp Bridge Unavailability (2026-09-27 to 2026-09-30)](./0001-2026-09-27-whatsapp-outage.md)
+- [0002: WhatsApp Silent Reconnect Failure (2026-10-13)](./0002-2026-10-13-reconnect-failure.md)
+
 ## Related
 
 - [`TEMPLATE.md`](./TEMPLATE.md) — the postmortem structure

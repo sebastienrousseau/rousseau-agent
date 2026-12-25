@@ -20,6 +20,7 @@ jobs:
   distroless-size:
     name: distroless size budget
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -59,6 +60,7 @@ jobs:
   lite-size:
     name: lite size budget
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -83,7 +85,7 @@ jobs:
       - name: Fail on regression
         run: |
           mb=${{ steps.size.outputs.size_mb }}
-          budget=75          # target ~65 MB; buffer to 75 covers OPA (rego eval + ast + json schema) added in #129 plus lint/refactor churn
+          budget=55          # target ~52 MB with -tags no_whatsmeow,no_opa,no_bedrock,no_otel,no_tui (down from 75 MB)
           if [ "$mb" -gt "$budget" ]; then
             echo "::error::lite image is ${mb} MB, budget is ${budget} MB"
             exit 1

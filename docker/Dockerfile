@@ -234,21 +234,10 @@ COPY --from=builder /out/rousseau /usr/local/bin/rousseau
 
 # Bind-mount targets: state (RW) and claude auth (RW so the CLI can
 # refresh cached tokens). Workspace mounts under /workspace.
-#
-# Symlinks make host-style paths resolve inside the container so that
-# WhatsApp-driven commands referencing `~/team-rousseau-workspace/…`
-# or `/home/seb/team-rousseau-workspace/…` land on the real bind-
-# mounted workspace. Without them Claude Code's Bash tool gets
-# "No such file or directory" for paths the user types out of habit.
 RUN mkdir -p /home/rousseau/.local/share/rousseau \
               /home/rousseau/.claude \
               /workspace \
-              /home/seb \
- && ln -sfn /workspace /home/rousseau/team-rousseau-workspace \
- && ln -sfn /workspace /home/seb/team-rousseau-workspace \
- && ln -sfn /home/rousseau/.config /home/seb/.config \
- && ln -sfn /home/rousseau/.ssh    /home/seb/.ssh \
- && chown -R rousseau:rousseau /home/rousseau /workspace /home/seb
+ && chown -R rousseau:rousseau /home/rousseau /workspace
 # ~/.ssh / ~/.gnupg symlinks are created in the final RUN step, after
 # every layer that writes under $HOME.
 

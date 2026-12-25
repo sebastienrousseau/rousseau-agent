@@ -1,5 +1,8 @@
 # rousseau-agent — implementation plan
 
+> **Superseded on 2026-12-24** by [`docs/IMPLEMENTATION-PLAN.md`](./IMPLEMENTATION-PLAN.md).
+> Retained as historical reference; do not open new work against this file.
+
 _Last touched: 2026-09-03 (commit at HEAD)._
 
 > **Commercial framing (2026-08-30):** the business model is now

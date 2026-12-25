@@ -1,3 +1,5 @@
+//go:build !no_opa
+
 // Package opa implements the Rego-per-tool-call approver — the
 // second slice of ROADMAP §2.9 (governance-advanced). Landed
 // after the group-based RBAC gate (see internal/agent/rbac) so

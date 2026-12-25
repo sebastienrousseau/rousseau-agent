@@ -15,7 +15,7 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
-### v0.0.18
+## [v0.0.18]
 
 - **Licensing:** rousseau-agent is dual-licensed under Apache-2.0 OR
   MIT from this version, the maintainer's choice to align it with his
@@ -132,7 +132,7 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   3.3 in `docker/requirements-builder.txt`.
 - Helm chart 0.0.6 tracks v0.0.18 (`appVersion: "v0.0.18"`).
 
-### v0.0.17
+## [v0.0.17]
 
 - **Not fixed yet:** the builder image keeps the MCP Python SDK at
   `1.29.0`, which has unbounded session accumulation in its
@@ -157,7 +157,7 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   holder had unlocked.
 - Helm chart 0.0.5 tracks v0.0.17 (`appVersion: "v0.0.17"`).
 
-### v0.0.16
+## [v0.0.16]
 
 - **`install.sh` accepts signed releases again.** With cosign on
   `PATH`, the installer verifies `checksums.txt.sig` against
@@ -227,7 +227,7 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   files are baselined.
 - Helm chart 0.0.4 tracks v0.0.16.
 
-### v0.0.15
+## [v0.0.15]
 
 - **Dependencies & Supply Chain**:
   - `github.com/anthropics/anthropic-sdk-go` updated to `1.79.0`.
@@ -240,7 +240,7 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   - `devcontainers/base` updated to digest `0b997af`.
 - Helm chart 0.0.3 tracks v0.0.15 (`appVersion: "v0.0.15"`).
 
-### v0.0.14
+## [v0.0.14]
 
 - **Release binaries are back.** The v0.0.13 tag published its container
   images, but the binary release stopped at signing: the workflow had
@@ -259,7 +259,9 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   to 1.26.9, so v0.0.14 binaries and images carry both fixes.
 - Helm chart 0.0.3 tracks v0.0.14.
 
-### Security (v0.0.13)
+## [v0.0.13]
+
+### Security
 
 Fixes from the 2026-10-08 security audit.
 
@@ -684,9 +686,17 @@ entries change behaviour for existing deployments.
 - Email: `email.require_authentication_results` drops mail without a
   `dkim=pass` for the From domain (off by default, warns when off).
 
-Ships in `v0.0.2` alongside the roadmap Wave 1-3 delivery.
+## [v0.0.12]
 
-### Added — Wave 1 (unblock credibility)
+No `v0.0.12` tag was cut (decision D9): the MCP 2026-07-28, evidence
+pack and durable-turns work merged in PR #227 shipped inside `v0.0.13`.
+
+## [v0.0.2] to [v0.0.11]
+
+Roadmap Wave 1 to Wave 4 delivery, coverage hardening, DCO adoption and
+operator UX polish across tags `v0.0.2` through `v0.0.11`.
+
+### Added - Wave 1 (unblock credibility)
 
 - **MCP client** (`internal/mcp/client`) — consume tools from
   external MCP servers (github, playwright, postgres, filesystem, …)
@@ -844,7 +854,7 @@ Ships in `v0.0.2` alongside the roadmap Wave 1-3 delivery.
   exec … version` incantation. Podman-only; guards on the unit
   being installed.
 
-## [v0.0.1] — first tagged release
+## [v0.0.1]
 
 Marks the first cut of `rousseau-agent` with a versioned, attested
 release artefact. Every capability listed here already existed on

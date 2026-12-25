@@ -67,6 +67,7 @@ jobs:
   base:
     name: build base
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
@@ -167,6 +168,7 @@ jobs:
     name: build builder
     needs: base
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
@@ -346,6 +348,7 @@ jobs:
     needs: builder
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       # contents:write is needed by anchore/sbom-action@v0 on tag
       # push — it uploads the generated SPDX SBOM as a release

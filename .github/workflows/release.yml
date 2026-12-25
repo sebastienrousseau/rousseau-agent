@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run GoReleaser in snapshot dry-run mode without publishing"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -20,7 +26,9 @@ jobs:
   # runs (L-31). Refuse to release when it does not name this tag, so
   # the chart can never again default to a months-old image.
   chart-version:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
@@ -38,9 +46,32 @@ jobs:
           fi
           echo "appVersion $app matches $TAG"
 
+  dry-run:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
+        with:
+          distribution: goreleaser
+          version: v2.18.2
+          args: release --snapshot --clean --skip=sign
+
   goreleaser:
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [chart-version]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -127,3 +158,26 @@ jobs:
     with:
       base64-subjects: "${{ needs.goreleaser.outputs.hashes }}"
       upload-assets: true
+
+  verify-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [goreleaser, provenance]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Verify release title format and absence of em dashes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          expected="rousseau-agent ${TAG#v}"
+          name="$(gh release view "$TAG" --json name --jq .name)"
+          if [ "$name" != "$expected" ]; then
+            echo "::error::release title is '$name', expected '$expected'"
+            exit 1
+          fi
+          echo "OK: release title is '$name'"

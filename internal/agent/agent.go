@@ -123,6 +123,10 @@ type Options struct {
 	// on when you want Predictability numbers in `rousseau
 	// reliability`.
 	EnableConfidenceElicitation bool
+	// MaxIdenticalToolCalls stops repeated identical tool calls (0 = 3, <0 disables).
+	MaxIdenticalToolCalls int
+	// ParallelTools caps concurrent read-only tool calls per response (0 = 4, <0 serial).
+	ParallelTools int
 }
 
 // Agent orchestrates the model / tool-use loop against a Session.
@@ -446,28 +450,20 @@ func (a *Agent) turnWithStats(ctx context.Context, s *Session, stats *turnStats,
 	}
 
 	toolDefs := a.registry.Definitions()
+	lg := newLoopGuard(a.opts.MaxIdenticalToolCalls)
+	var sysPrompt string
 
 	for i := 0; i < a.opts.MaxIterations; i++ {
-		// Mid-flight control: block while the user has the turn
-		// paused, abort if they cancelled, and fold in anything they
-		// steered into the turn since the last round-trip.
 		if err := gate(ctx); err != nil {
 			return Message{}, err
 		}
-		for _, m := range drainSteered(ctx) {
-			s.Append(m)
-		}
+		sysPrompt = a.prepareTurnPrompt(ctx, s, i, sysPrompt)
 
 		req := Request{
-			SessionID: s.ID,
-			System:    a.systemPrompt(ctx, s),
-			Messages:  s.Messages,
-			Tools:     toolDefs,
-			// Every message already in the session is a stable prefix
-			// for the next round-trip; marking it lets providers with
-			// a prompt cache (Anthropic) bill the prefix at cache-read
-			// rates instead of re-ingesting system prompt, tool
-			// schemas and history on every iteration.
+			SessionID:         s.ID,
+			System:            sysPrompt,
+			Messages:          s.Messages,
+			Tools:             toolDefs,
 			CacheableMessages: len(s.Messages),
 		}
 
@@ -531,7 +527,7 @@ func (a *Agent) turnWithStats(ctx context.Context, s *Session, stats *turnStats,
 				req.System),
 			a.logger)
 
-		results, err := a.runTools(toolCtx, resp.Message, s.ID)
+		results, err := a.runToolsWithGuard(toolCtx, resp.Message, s.ID, lg)
 		// Append whatever results exist even on error: runTools fills
 		// every tool_use with a result (cancelled ones included) so
 		// the session stays well-formed for the next turn.
@@ -587,14 +583,8 @@ func (a *Agent) finalMessage(s *Session, resp Response) Message {
 	return resp.Message
 }
 
-// systemPrompt composes the base system prompt with any appendix the
-// configured SkillsProvider and RecallProvider choose to add. Called
-// once per iteration so provider decisions react to the most recent
-// user message.
-//
-// The context is intentionally the same one the Turn is running under;
-// slow providers that block will delay the model round-trip and are
-// caller-visible.
+// systemPrompt composes the base system prompt with skills and recall
+// appendices once per turn (and again only when steered input arrives).
 func (a *Agent) systemPrompt(ctx context.Context, s *Session) string {
 	parts := make([]string, 0, 4)
 	if a.opts.SystemPrompt != "" {

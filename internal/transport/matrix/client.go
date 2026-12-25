@@ -81,9 +81,8 @@ type Client struct {
 	// direct caches each room's one-to-one verdict (see isDirectRoom).
 	direct directCache
 
-	// inflight runs each event off the sync loop (see
-	// transport.Inflight); nil (inline) outside Start.
 	inflight *transport.Inflight
+	backoff  *transport.Backoff
 }
 
 // New constructs a Client. HomeserverURL + AccessToken are required.
@@ -118,6 +117,7 @@ func (c *Client) Start(ctx context.Context, handler transport.Handler) error {
 	c.logger.Info("matrix.started", slog.String("homeserver", c.cfg.HomeserverURL))
 	c.inflight = new(transport.Inflight)
 	defer c.inflight.Wait()
+	bo := transport.DefaultBackoff(c.backoff)
 	for {
 		if c.stopped.Load() || ctx.Err() != nil {
 			return ctx.Err()
@@ -128,13 +128,12 @@ func (c *Client) Start(ctx context.Context, handler transport.Handler) error {
 				return ctx.Err()
 			}
 			c.logger.Warn("matrix.sync_failed", slog.String("err", err.Error()))
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(2 * time.Second):
-				continue
+			if err := bo.Wait(ctx); err != nil {
+				return err
 			}
+			continue
 		}
+		bo.Reset()
 		c.route(ctx, resp, handler)
 	}
 }
