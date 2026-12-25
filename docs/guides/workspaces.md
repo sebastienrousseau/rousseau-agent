@@ -1,8 +1,8 @@
 # Workspaces
 
-**Status:** resolver runtime shipped in `v0.0.2` (as `internal/tenant`); renamed to `internal/workspace` and reframed for the open-core model in `v0.0.3`. See [`docs/COMMERCIAL.md`](COMMERCIAL.md) for why SaaS multi-tenancy was ruled out.
+**Status:** resolver runtime shipped in `v0.0.2` (as `internal/tenant`); renamed to `internal/workspace` and reframed for the open-core model in `v0.0.3`. See [`docs/COMMERCIAL.md`](../COMMERCIAL.md) for why SaaS multi-tenancy was ruled out.
 
-[`internal/workspace`](../internal/workspace) offers `NewMapResolver([]Config)` → `Registry` with three allowlist match shapes (exact `<transport>:<sender>`, transport-agnostic `<sender>`, catch-all `*`), plus `ConfigFor(id)` / `All()` accessors for downstream per-workspace credentials + approver rules. Optional per-table `workspace_id` filtering is a follow-up that layers on top of this surface where individual features want it.
+[`internal/workspace`](../../internal/workspace) offers `NewMapResolver([]Config)` → `Registry` with three allowlist match shapes (exact `<transport>:<sender>`, transport-agnostic `<sender>`, catch-all `*`), plus `ConfigFor(id)` / `All()` accessors for downstream per-workspace credentials + approver rules. Optional per-table `workspace_id` filtering is a follow-up that layers on top of this surface where individual features want it.
 
 ## What a workspace is (and is not)
 
@@ -10,7 +10,7 @@ A **workspace** is a routing + config scope inside a single self-hosted rousseau
 
 - A workspace **is not** a customer boundary.
 - A workspace **is not** a security or confidentiality boundary. An operator with shell access to the daemon can see everything.
-- A workspace **is not** a licensing unit. The [licence gate](COMMERCIAL.md) covers the whole daemon.
+- A workspace **is not** a licensing unit. The [licence gate](../COMMERCIAL.md) covers the whole daemon.
 - Rousseau does not sell "multi-tenant SaaS with per-tenant isolation guarantees." That model is deliberately rejected. Customers who need cross-team isolation run separate daemons.
 
 ## Why workspaces exist

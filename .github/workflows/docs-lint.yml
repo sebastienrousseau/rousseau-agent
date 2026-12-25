@@ -27,10 +27,24 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: true
-      - name: Standards, CHANGELOG, compatibility, timeouts and relative links
+      - name: Standards, CHANGELOG, compatibility, timeouts, links, markdown & REUSE
         run: bash scripts/check-standards.sh
       - name: External pkg/ examples compile outside the repository
         run: bash scripts/examples-check.sh
+      - name: Release-style binary licence dry-run check (P0.14)
+        run: bash scripts/license-dryrun-check.sh
+      - name: README 60-second Quick Start smoke test (C1)
+        run: |
+          set -euo pipefail
+          go build -trimpath -o /tmp/rousseau-qs ./cmd/rousseau
+          QS_DIR="$(mktemp -d)"
+          trap 'rm -rf "$QS_DIR" /tmp/rousseau-qs' EXIT
+          XDG_CONFIG_HOME="$QS_DIR" /tmp/rousseau-qs setup --non-interactive --provider claudecli --transport cli
+          test -f "$QS_DIR/rousseau/config.yaml"
+          grep -q 'permission_mode: dontAsk' "$QS_DIR/rousseau/config.yaml"
+          /tmp/rousseau-qs config validate --config "$QS_DIR/rousseau/config.yaml" --json
+          /tmp/rousseau-qs version --json
+          /tmp/rousseau-qs status --config "$QS_DIR/rousseau/config.yaml" --json
 
   install-smoke:
     name: install smoke (GNUmakefile)
@@ -51,6 +65,6 @@ jobs:
           test -s /tmp/stage/usr/share/bash-completion/completions/rousseau
           test -s /tmp/stage/usr/share/zsh/site-functions/_rousseau
           test -s /tmp/stage/usr/share/fish/vendor_completions.d/rousseau.fish
-          /tmp/stage/usr/bin/rousseau version
+          /tmp/stage/usr/bin/rousseau version --json
           make -f GNUmakefile DESTDIR=/tmp/stage PREFIX=/usr uninstall
           test ! -e /tmp/stage/usr/bin/rousseau
