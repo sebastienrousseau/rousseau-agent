@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+name: docs-lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  standards:
+    name: standards and docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.26.12'
+          cache: true
+      - name: Standards, CHANGELOG, compatibility, timeouts and relative links
+        run: bash scripts/check-standards.sh
+      - name: External pkg/ examples compile outside the repository
+        run: bash scripts/examples-check.sh
+
+  install-smoke:
+    name: install smoke (GNUmakefile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.26.12'
+          cache: true
+      - name: Stage-install binary, completions and generated manpage
+        run: |
+          set -euo pipefail
+          make -f GNUmakefile DESTDIR=/tmp/stage PREFIX=/usr install
+          test -x /tmp/stage/usr/bin/rousseau
+          test -s /tmp/stage/usr/share/man/man1/rousseau.1
+          test -s /tmp/stage/usr/share/bash-completion/completions/rousseau
+          test -s /tmp/stage/usr/share/zsh/site-functions/_rousseau
+          test -s /tmp/stage/usr/share/fish/vendor_completions.d/rousseau.fish
+          /tmp/stage/usr/bin/rousseau version
+          make -f GNUmakefile DESTDIR=/tmp/stage PREFIX=/usr uninstall
+          test ! -e /tmp/stage/usr/bin/rousseau

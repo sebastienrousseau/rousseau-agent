@@ -1,0 +1,13 @@
+{
+  "name": "rousseau-agent",
+  "image": "mcr.microsoft.com/devcontainers/go:1.26-bookworm",
+  "features": {},
+  "postCreateCommand": "go mod download && make vet depcheck install-test",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go"
+      ]
+    }
+  }
+}

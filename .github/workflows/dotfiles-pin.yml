@@ -34,6 +34,7 @@ jobs:
   bump:
     if: github.repository == 'sebastienrousseau/rousseau-agent'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
