@@ -85,12 +85,45 @@ jobs:
       - name: Fail on regression
         run: |
           mb=${{ steps.size.outputs.size_mb }}
-          budget=55          # target ~52 MB with -tags no_whatsmeow,no_opa,no_bedrock,no_otel,no_tui (down from 75 MB)
+          budget=40          # target ~28 MB with lite build tags (down from 75 MB)
           if [ "$mb" -gt "$budget" ]; then
             echo "::error::lite image is ${mb} MB, budget is ${budget} MB"
             exit 1
           fi
           echo "lite image ${mb} MB within budget ${budget} MB"
+
+      - name: Per-package binary size report
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.26.12'
+          cache: true
+
+      - name: Emit per-package binary size breakdown
+        run: |
+          set -euo pipefail
+          go build -tags "no_whatsmeow,no_opa,no_bedrock,no_otel,no_tui,no_postgres,no_vertex,no_openai" \
+            -trimpath -o /tmp/rousseau-lite-syms ./cmd/rousseau
+          {
+            echo "## Lite Binary Per-Package Size Report"
+            echo ""
+            echo '```text'
+            go tool nm -size /tmp/rousseau-lite-syms | python3 -c '
+          import sys, collections
+          totals = collections.Counter()
+          for line in sys.stdin:
+              p = line.split()
+              if len(p) < 4 or p[2] not in ("T","t","R","r","D","d"): continue
+              try: sz = int(p[1])
+              except ValueError: continue
+              if sz > 10*1024*1024: continue
+              pkg = p[3].split("(")[0].rsplit(".", 1)[0]
+              totals["/".join(pkg.split("/")[:3])] += sz
+          for k, v in totals.most_common(15):
+              print(f"{v/1024/1024:6.2f} MB  {k}")
+          '
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -f /tmp/rousseau-lite-syms
 
       - name: Emit a size annotation
         if: always()

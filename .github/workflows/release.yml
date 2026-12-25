@@ -61,6 +61,21 @@ jobs:
           args: release --snapshot --clean --skip=sign
         env:
           ROUSSEAU_LICENSE_PUBKEYS: ${{ vars.ROUSSEAU_LICENSE_PUBKEYS }}
+      - name: Verify embedded licence verification on release-style binary (P0.14)
+        run: bash scripts/license-dryrun-check.sh
+      - name: Verify snapshot deb and rpm packages install and execute (P1.20)
+        run: |
+          set -euo pipefail
+          deb="$(ls dist/rousseau-agent_*_linux_amd64.deb | head -n 1)"
+          rpm="$(ls dist/rousseau-agent_*_linux_amd64.rpm | head -n 1)"
+          sudo dpkg -i "$deb"
+          /usr/bin/rousseau version --json
+          sudo dpkg -r rousseau-agent
+          sudo apt-get update -qq && sudo apt-get install -y -qq rpm2cpio cpio
+          mkdir -p /tmp/rpm-stage
+          (cd /tmp/rpm-stage && rpm2cpio "$GITHUB_WORKSPACE/$rpm" | cpio -idmv)
+          /tmp/rpm-stage/usr/bin/rousseau version --json
+          rm -rf /tmp/rpm-stage
 
   goreleaser:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -111,6 +126,33 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ROUSSEAU_LICENSE_PUBKEYS: ${{ vars.ROUSSEAU_LICENSE_PUBKEYS }}
+      - name: Format release notes to global layout with red-team rates (P0.4, P2.6)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          prev="$(git tag --sort=-v:refname | grep -Fxv "$TAG" | head -n 1)"
+          redteam_line="$(go test -v -count=1 ./test/redteam/... | grep 'REDTEAM_RATES' | sed 's/^.*REDTEAM_RATES /- Risk approver red-team suite: /' || true)"
+          python3 - "$TAG" "$redteam_line" > /tmp/highlights.md <<'PY'
+          import pathlib, re, sys
+          tag, rt = sys.argv[1], sys.argv[2]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"^## \[{re.escape(tag)}\].*?\n(.*?)(?=^## \[|\Z)", text, re.M | re.S)
+          body = m.group(1).strip() if m else f"- Release {tag}"
+          # Replace em dashes with ASCII hyphen to satisfy global release invariants.
+          body = body.replace("\u2014", "-")
+          print(body)
+          if rt:
+              print("")
+              print(rt.replace("\u2014", "-"))
+          PY
+          bash scripts/release-notes.sh --generate "$TAG" "$prev" dist/checksums.txt /tmp/highlights.md > /tmp/release-notes.md
+          gh release edit "$TAG" --title "rousseau-agent ${TAG#v}" --notes-file /tmp/release-notes.md
+      - name: Verify bundled agentskills.io skills for registry distribution (P2.8)
+        run: |
+          set -euo pipefail
+          go test -count=1 -run TestBundledSkills_ ./internal/cli/...
       # SLSA subjects are the archives GoReleaser just built and shipped
       # (L-29). They used to be hashed from a separate rebuild in
       # slsa.yml with different flags and names, so the provenance
@@ -163,21 +205,30 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [goreleaser, provenance]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Verify release title format and absence of em dashes
+      - name: Verify release title, body sections, and zero em dashes (P0.4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: bash scripts/release-notes.sh --verify "$TAG"
+      - name: Verify published deb and rpm packages install cleanly (P1.20)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          expected="rousseau-agent ${TAG#v}"
-          name="$(gh release view "$TAG" --json name --jq .name)"
-          if [ "$name" != "$expected" ]; then
-            echo "::error::release title is '$name', expected '$expected'"
-            exit 1
-          fi
-          echo "OK: release title is '$name'"
+          ver="${TAG#v}"
+          mkdir -p /tmp/rel-pkg
+          gh release download "$TAG" -p "rousseau-agent_${ver}_linux_amd64.deb" -p "rousseau-agent_${ver}_linux_amd64.rpm" -D /tmp/rel-pkg
+          sudo dpkg -i "/tmp/rel-pkg/rousseau-agent_${ver}_linux_amd64.deb"
+          /usr/bin/rousseau version --json
+          sudo dpkg -r rousseau-agent
+          sudo apt-get update -qq && sudo apt-get install -y -qq rpm2cpio cpio
+          mkdir -p /tmp/rel-rpm
+          (cd /tmp/rel-rpm && rpm2cpio "/tmp/rel-pkg/rousseau-agent_${ver}_linux_amd64.rpm" | cpio -idmv)
+          /tmp/rel-rpm/usr/bin/rousseau version --json
+          rm -rf /tmp/rel-pkg /tmp/rel-rpm

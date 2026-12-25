@@ -1,3 +1,5 @@
+//go:build !no_vertex
+
 package vertex
 
 // maxResponseBody bounds how much of an API response is read into

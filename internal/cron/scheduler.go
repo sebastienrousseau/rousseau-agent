@@ -199,11 +199,31 @@ func (s *Scheduler) sync(ctx context.Context) error {
 			continue
 		}
 		s.entries[id] = entryID
+		s.recordNextRun(ctx, id, entryID)
 		s.logger.Info("cron.scheduled",
 			slog.String("job", job.Name),
 			slog.String("expr", job.CronExpr))
 	}
 	return nil
+}
+
+type nextRunSetter interface {
+	SetNextRun(ctx context.Context, id string, next time.Time) error
+}
+
+func (s *Scheduler) recordNextRun(ctx context.Context, id string, entryID rcron.EntryID) {
+	setter, ok := s.cfg.Store.(nextRunSetter)
+	if !ok {
+		return
+	}
+	entry := s.cron.Entry(entryID)
+	next := entry.Next
+	if next.IsZero() && entry.Schedule != nil {
+		next = entry.Schedule.Next(time.Now().UTC())
+	}
+	if !next.IsZero() {
+		_ = setter.SetNextRun(ctx, id, next) //nolint:errcheck // best-effort next_run persistence
+	}
 }
 
 func (s *Scheduler) baseContext() context.Context {

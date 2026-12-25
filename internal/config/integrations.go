@@ -24,12 +24,18 @@ type MCPConfig struct {
 	Clients map[string]MCPClientConfig `mapstructure:"clients"`
 }
 
-// MCPClientConfig describes one external MCP server subprocess.
+// MCPClientConfig describes one external MCP server (stdio subprocess or
+// Streamable HTTP endpoint with optional OAuth 2.1 Bearer auth).
 type MCPClientConfig struct {
-	// Command is the executable to spawn (resolved via $PATH).
+	// Command is the executable to spawn (resolved via $PATH) for stdio MCP.
 	Command string `mapstructure:"command"`
 	// Args are the command-line arguments passed to Command.
 	Args []string `mapstructure:"args"`
+	// URL is the Streamable HTTP endpoint for a remote MCP 2026-07-28 server.
+	// When set, the daemon connects over HTTP instead of spawning Command.
+	URL string `mapstructure:"url"`
+	// OAuth configures OAuth 2.1 Bearer credentials for a Streamable HTTP server.
+	OAuth MCPClientOAuthConfig `mapstructure:"oauth"`
 	// Env are extra environment variables layered on top of the
 	// scrubbed baseline environment. Set an entry to "" to unset a
 	// variable.
@@ -44,6 +50,22 @@ type MCPClientConfig struct {
 	// RequestTimeoutSeconds bounds each tools/list and tools/call
 	// invocation. Zero uses the client default (60s).
 	RequestTimeoutSeconds int `mapstructure:"request_timeout_seconds"`
+}
+
+// MCPClientOAuthConfig configures OAuth 2.1 authentication for an HTTP MCP server.
+type MCPClientOAuthConfig struct {
+	// Token is a static or ${ENV}-expanded Bearer token.
+	Token string `mapstructure:"token"`
+	// TokenFile is a 0600 file holding the Bearer token (read per request).
+	TokenFile string `mapstructure:"token_file"`
+	// AuthEndpoint is the OAuth 2.1 authorization endpoint (PKCE S256).
+	AuthEndpoint string `mapstructure:"auth_endpoint"`
+	// ClientID is the registered OAuth 2.1 client identifier.
+	ClientID string `mapstructure:"client_id"`
+	// RedirectURI is the OAuth 2.1 callback URI.
+	RedirectURI string `mapstructure:"redirect_uri"`
+	// Scope is the space-delimited OAuth 2.1 scope list.
+	Scope string `mapstructure:"scope"`
 }
 
 // IntegrationsConfig groups the native tool-integration suites +

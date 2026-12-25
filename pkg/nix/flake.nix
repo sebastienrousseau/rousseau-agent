@@ -15,7 +15,7 @@
       packages = forAllSystems (pkgs: {
         default = pkgs.buildGoModule {
           pname = "rousseau-agent";
-          version = "0.0.18";
+          version = "0.0.20";
           src = ../..;
           subPackages = [ "cmd/rousseau" ];
           vendorHash = null;
@@ -23,7 +23,7 @@
           ldflags = [
             "-s"
             "-w"
-            "-X github.com/sebastienrousseau/rousseau-agent/internal/cli.version=0.0.18"
+            "-X github.com/sebastienrousseau/rousseau-agent/internal/cli.version=0.0.20"
           ];
           meta = with pkgs.lib; {
             description = "Self-hosted governed AI agent daemon for regulated environments";

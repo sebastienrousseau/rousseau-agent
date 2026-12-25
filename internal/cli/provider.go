@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/sebastienrousseau/rousseau-agent/internal/agent"
@@ -97,12 +99,30 @@ func buildClaudeCLI(cfg *config.Config) (agent.Provider, error) {
 	}), nil
 }
 
+func resolveAPIKey(inline, file string) (string, error) {
+	if inline != "" {
+		return inline, nil
+	}
+	if file == "" {
+		return "", nil
+	}
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return "", fmt.Errorf("read api_key_file %s: %w", file, err)
+	}
+	return strings.TrimSpace(string(b)), nil
+}
+
 func buildAnthropic(cfg *config.Config) (agent.Provider, error) {
-	if cfg.Anthropic.APIKey == "" {
-		return nil, errors.New("provider=anthropic but ANTHROPIC_API_KEY is not set (env var or anthropic.api_key in config)")
+	key, err := resolveAPIKey(cfg.Anthropic.APIKey, cfg.Anthropic.APIKeyFile)
+	if err != nil {
+		return nil, err
+	}
+	if key == "" {
+		return nil, errors.New("provider=anthropic but ANTHROPIC_API_KEY is not set (env var, anthropic.api_key, or anthropic.api_key_file in config)")
 	}
 	return anthropic.New(anthropic.Config{
-		APIKey:    cfg.Anthropic.APIKey,
+		APIKey:    key,
 		Model:     cfg.Anthropic.Model,
 		MaxTokens: cfg.Anthropic.MaxTokens,
 	})
@@ -240,14 +260,18 @@ func buildChildProvider(name string, c config.RouterChildConfig) (agent.Provider
 }
 
 func buildOpenAILike(name string, c config.OpenAIConfig) (agent.Provider, error) {
-	if c.APIKey == "" {
+	key, err := resolveAPIKey(c.APIKey, c.APIKeyFile)
+	if err != nil {
+		return nil, err
+	}
+	if key == "" {
 		return nil, fmt.Errorf("provider=%s but api_key is empty", name)
 	}
 	if c.Model == "" {
 		return nil, fmt.Errorf("provider=%s but model is empty (there is no universal default)", name)
 	}
 	return openaillm.New(openaillm.Config{
-		APIKey:    c.APIKey,
+		APIKey:    key,
 		BaseURL:   c.BaseURL,
 		Model:     c.Model,
 		MaxTokens: c.MaxTokens,

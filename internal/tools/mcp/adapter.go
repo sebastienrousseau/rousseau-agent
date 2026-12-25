@@ -43,11 +43,28 @@ const (
 // characters so a name cannot forge log lines or rule matches.
 var validToolName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 
+// ToolClient is the transport-agnostic MCP client contract satisfied by
+// both stdio [*client.Client] and Streamable HTTP [*mcpwire.HTTPClient].
+type ToolClient interface {
+	Name() string
+	ListTools(ctx context.Context) ([]mcpwire.Tool, error)
+	CallTool(ctx context.Context, name string, arguments any) (mcpwire.ToolsCallResult, error)
+}
+
 // RegisterClient discovers every tool exposed by cl and registers each
 // with registry under "mcp:<name>:<tool>". Returns the list of names
 // registered so the caller can log a summary. Errors are aggregated —
 // a single tool that fails to register does not prevent the others.
 func RegisterClient(ctx context.Context, registry *tools.Registry, cl *client.Client) ([]string, error) {
+	if cl == nil {
+		return nil, errors.New("mcp: nil client")
+	}
+	return RegisterToolClient(ctx, registry, cl)
+}
+
+// RegisterToolClient registers tools discovered from any MCP ToolClient
+// (stdio subprocess or Streamable HTTP endpoint).
+func RegisterToolClient(ctx context.Context, registry *tools.Registry, cl ToolClient) ([]string, error) {
 	if registry == nil {
 		return nil, errors.New("mcp: nil registry")
 	}
@@ -83,7 +100,7 @@ func RegisterClient(ctx context.Context, registry *tools.Registry, cl *client.Cl
 // newAdapter validates one advertised tool and wraps it. A tool with an
 // invalid name is skipped (ok=false); an over-long description is
 // truncated and an oversized schema is replaced by the permissive one.
-func newAdapter(cl *client.Client, spec mcpwire.Tool) (*Adapter, bool) {
+func newAdapter(cl ToolClient, spec mcpwire.Tool) (*Adapter, bool) {
 	logger := slog.Default().With(slog.String("mcp_server", cl.Name()))
 	if !validToolName.MatchString(spec.Name) {
 		logger.Warn("mcp.tool.invalid_name_skipped",
@@ -116,7 +133,7 @@ type Adapter struct {
 	toolName   string
 	desc       string
 	schema     json.RawMessage
-	client     *client.Client
+	client     ToolClient
 }
 
 // Name returns "mcp:<server>:<tool>".

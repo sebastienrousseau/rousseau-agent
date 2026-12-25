@@ -1,3 +1,5 @@
+//go:build !no_vertex
+
 package vertex
 
 import (

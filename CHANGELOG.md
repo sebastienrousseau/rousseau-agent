@@ -15,6 +15,40 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+## [v0.0.20]
+
+- **Cost Budget & Cron Persistence (P2.4):** Wired `agent.budget.per_sender_usd_per_day`
+  into `internal/config` and `internal/agent` to enforce daily per-sender USD
+  spend ceilings across turns, and added atomic persistent `cron_leases` and
+  `next_run_at` tracking to both the SQLite and PostgreSQL cron stores.
+- **MCP Streamable HTTP + OAuth 2.1 (P2.10):** Wired `mcp.clients.<name>.url`
+  and `mcp.clients.<name>.oauth` (`token` / `token_file`) into daemon tool
+  discovery via `internal/tools/mcp.RegisterToolClient` alongside stdio clients.
+- **Decision Calibration & Eval Suite (P2.5, P2.6, P2.7):** Added
+  `DecideWithRecorder` / `RecordDecisionOutcome`, exposed per-decision-type
+  Brier and ECE in `rousseau reliability` (human and `--json`), and added
+  `test/redteam/` plus `.github/workflows/eval.yml` measuring risk-approver
+  escalation/false-positive rates (100% / 0%), structured-output schema validity
+  (100%), and semantic-routing cost savings (53.3%).
+- **CLI UX (P1.14 / C3):** Added `--json` to `rousseau status`, `rousseau version`,
+  and `rousseau health`; upgraded `rousseau setup` with `--provider`,
+  `--transport`, `--non-interactive`, `permission_mode: dontAsk` default, and
+  `0600` `api_key_file` / `${ENV}` secret handling.
+- **Performance & Lite Image (<40 MB, P1.3, P1.10, P2.11):** Added `no_postgres`,
+  `no_vertex`, and `no_openai` build tags alongside the existing five lite tags,
+  cutting the static `:lite` binary from 50 MB to 25.2 MB (~28 MB distroless
+  image, enforced under a 40 MB CI budget with per-package size reporting);
+  upgraded `TestSoak` to drive the full daemon object graph for the full
+  `SOAK_DURATION`; added per-push `bench-smoke` in CI (`BenchmarkSave_AppendOneTurn`
+  1.0 fsyncs/turn and `BenchmarkTurn_20Tools_SingleRecall` 1.0 recalls/turn).
+- **Release, Packaging & Docs Quality (P0.4, P0.14, P1.12, P1.13, P1.20, P2.8):**
+  Wired `scripts/release-notes.sh` and `.deb`/`.rpm` install verification into
+  `.github/workflows/release.yml`, added `scripts/license-dryrun-check.sh`,
+  synced `pkg/{brew,aur,nix}`, Helm `appVersion`, and `README.md` to `v0.0.20`,
+  organized feature guides under `docs/guides/` (`docs/*.md` < 15), and expanded
+  `docs-lint` with full relative-link, Markdown-fence, typo, REUSE/SPDX, and
+  60-second Quick Start smoke checks.
+
 ## [v0.0.19]
 
 - **Licensing (D1 / P0.14):** Release builds and `Makefile` now inject

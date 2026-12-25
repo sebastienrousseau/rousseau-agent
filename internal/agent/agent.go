@@ -127,6 +127,8 @@ type Options struct {
 	MaxIdenticalToolCalls int
 	// ParallelTools caps concurrent read-only tool calls per response (0 = 4, <0 serial).
 	ParallelTools int
+	// DailyBudget enforces per-sender daily USD spend ceilings. Nil disables.
+	DailyBudget *DailyBudget
 }
 
 // Agent orchestrates the model / tool-use loop against a Session.
@@ -438,6 +440,9 @@ func (a *Agent) turnWithStats(ctx context.Context, s *Session, stats *turnStats,
 	if len(s.Messages) == 0 {
 		return Message{}, ErrEmptySession
 	}
+	if err := a.checkDailyBudget(s); err != nil {
+		return Message{}, err
+	}
 
 	if changed, err := a.opts.Compressor.Compress(ctx, s); err != nil {
 		a.logger.Warn("agent.compress_failed", slog.String("err", err.Error()))
@@ -495,21 +500,7 @@ func (a *Agent) turnWithStats(ctx context.Context, s *Session, stats *turnStats,
 			}
 		}
 
-		// Record cost telemetry — best effort. Nil recorder disables.
-		if a.opts.CostRecorder != nil {
-			evt := CostEvent{
-				SessionID: s.ID,
-				Provider:  a.provider.Name(),
-				Model:     resp.Model,
-				Usage:     resp.Usage,
-			}
-			if rerr := a.opts.CostRecorder.Record(ctx, evt); rerr != nil {
-				a.logger.Warn("agent.cost_record_failed",
-					slog.String("session_id", s.ID),
-					slog.String("err", rerr.Error()),
-				)
-			}
-		}
+		a.recordTurnCost(ctx, s, resp)
 
 		s.Append(resp.Message)
 

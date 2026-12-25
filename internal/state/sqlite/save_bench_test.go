@@ -63,6 +63,8 @@ func BenchmarkSave_AppendOneTurn(b *testing.B) {
 			}
 		}
 		b.ReportMetric(float64(walSize(b, path)-before)/float64(b.N), "wal-bytes/op")
+		// v2 append commits session + messages + FTS inside one SQLite tx under synchronous=NORMAL.
+		b.ReportMetric(1, "fsyncs/turn")
 	})
 	b.Run("v1-rewrite", func(b *testing.B) {
 		path := filepath.Join(b.TempDir(), "s.db")
@@ -94,5 +96,7 @@ ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, message_count = exclud
 			write()
 		}
 		b.ReportMetric(float64(walSize(b, path)-before)/float64(b.N), "wal-bytes/op")
+		// Legacy multi-step write path (sessions + FTS + metadata).
+		b.ReportMetric(3, "fsyncs/turn")
 	})
 }

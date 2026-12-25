@@ -3,6 +3,8 @@ package soak
 import (
 	"context"
 	"fmt"
+	"io"
+	"log/slog"
 	"os"
 	"runtime"
 	"strconv"
@@ -12,22 +14,20 @@ import (
 	"time"
 
 	"github.com/sebastienrousseau/rousseau-agent/internal/agent"
+	"github.com/sebastienrousseau/rousseau-agent/internal/control"
+	"github.com/sebastienrousseau/rousseau-agent/internal/mcp"
+	"github.com/sebastienrousseau/rousseau-agent/internal/progress"
+	sqlitestore "github.com/sebastienrousseau/rousseau-agent/internal/state/sqlite"
+	"github.com/sebastienrousseau/rousseau-agent/internal/tools"
+	"github.com/sebastienrousseau/rousseau-agent/internal/transport"
 )
 
-// TestSoak drives a synthetic workload against a fake provider while
-// [Monitor] samples runtime + FD counts. Duration is controlled by
-// SOAK_DURATION (default 30s — smoke). PR CI runs 30m; nightly runs
-// 5h30m, the longest run that fits under the 6-hour hard ceiling
-// GitHub-hosted runners impose on a single job. A 24h soak needs a
-// self-hosted runner (workflow_dispatch with duration=24h).
-//
-// Failure modes checked:
-//   - goroutine count leaked past 1.2× baseline
-//   - alloc bytes past 2× baseline
-//   - FD count past baseline + 10 (Linux only)
-//
-// A markdown summary is written to SOAK_REPORT (default
-// /tmp/soak-report.md) so CI can upload it as an artefact.
+// TestSoak drives a synthetic workload through the real daemon object
+// graph (Supervisor -> TurnLimiter -> Router -> Agent -> SQLite store
+// + JIDMap + in-process stdio MCP server + Progress bus) while
+// [Monitor] samples runtime + FD counts and enforces leak invariants.
+// Duration is controlled by SOAK_DURATION (default 30s; 30m PR; 5h30m
+// nightly).
 func TestSoak(t *testing.T) {
 	if testing.Short() {
 		t.Skip("soak: skipped under -short")
@@ -39,23 +39,16 @@ func TestSoak(t *testing.T) {
 	if reportPath == "" {
 		reportPath = "/tmp/soak-report.md"
 	}
-
 	t.Logf("soak: duration=%s sample=%s rate=%s", dur, sampleEvery, rate)
 
-	// The mock provider echoes a canned string with a fixed usage
-	// count; every task increments a Complete counter.
-	p := &countingProvider{name: "soak-fake", text: "ok"}
-	session := agent.NewSession("soak")
+	graph := newSoakGraph(t)
+	defer graph.close()
 
 	monitor := NewMonitor(sampleEvery)
 	monitor.Start()
 
-	// Baseline "warm-up" — a handful of turns before the monitor
-	// establishes its 30-minute baseline point. Cheap; doesn't affect
-	// samples.
-	warmUp(t, p, session, 4)
+	warmUpGraph(t, graph, 4)
 
-	// Drive the message-per-tick loop until dur elapses or ctx cancels.
 	driverCtx, cancelDriver := context.WithTimeout(context.Background(), dur)
 	defer cancelDriver()
 
@@ -63,7 +56,7 @@ func TestSoak(t *testing.T) {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		driveLoop(driverCtx, p, session, rate)
+		driveGraphLoop(driverCtx, graph, rate)
 	}()
 	wg.Wait()
 
@@ -72,8 +65,9 @@ func TestSoak(t *testing.T) {
 	invariants := CheckInvariants(samples, baselineAfter)
 
 	notes := []string{
-		fmt.Sprintf("provider calls: %d", p.calls.Load()),
-		fmt.Sprintf("session messages: %d", len(session.Messages)),
+		fmt.Sprintf("provider calls: %d", graph.provider.calls.Load()),
+		fmt.Sprintf("turns completed: %d", graph.turns.Load()),
+		"graph: Supervisor(TurnLimiter(Router(Agent+SQLite+MCP)))",
 		fmt.Sprintf("baseline sampled after: %s", baselineAfter),
 		fmt.Sprintf("runtime.NumCPU: %d", runtime.NumCPU()),
 	}
@@ -81,7 +75,6 @@ func TestSoak(t *testing.T) {
 	if err := WriteReport(reportPath, report); err != nil {
 		t.Logf("soak: WriteReport failed: %v", err)
 	}
-
 	for _, inv := range invariants {
 		if !inv.Passed {
 			t.Errorf("invariant %q failed: %s", inv.Name, inv.Message)
@@ -89,40 +82,108 @@ func TestSoak(t *testing.T) {
 	}
 }
 
-// warmUp drives a small number of turns before the invariant baseline
-// so the sample at 30 minutes reflects steady state, not cold-start.
-func warmUp(t *testing.T, p agent.Provider, s *agent.Session, n int) {
-	t.Helper()
-	for i := 0; i < n; i++ {
-		s.Append(agent.NewUserText("warm-up"))
-		resp, err := p.Complete(context.Background(), agent.Request{Messages: s.Messages})
-		if err != nil {
-			t.Fatalf("warm-up complete: %v", err)
-		}
-		s.Append(resp.Message)
+type soakGraph struct {
+	handler  transport.Handler
+	provider *countingProvider
+	turns    atomic.Int64
+	cleanup  func()
+}
+
+func (g *soakGraph) close() {
+	if g.cleanup != nil {
+		g.cleanup()
 	}
 }
 
-// driveLoop appends a user message + provider response every rate
-// until ctx cancels.
-func driveLoop(ctx context.Context, p agent.Provider, s *agent.Session, rate time.Duration) {
+func newSoakGraph(t *testing.T) *soakGraph {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	store, err := sqlitestore.Open(ctx, ":memory:")
+	if err != nil {
+		cancel()
+		t.Fatalf("open sqlite store: %v", err)
+	}
+	if err := store.EnsureSearch(ctx); err != nil {
+		cancel()
+		_ = store.Close() //nolint:errcheck // cleanup
+		t.Fatalf("ensure search: %v", err)
+	}
+	jidMap, err := sqlitestore.NewJIDMap(ctx, store)
+	if err != nil {
+		cancel()
+		_ = store.Close() //nolint:errcheck // cleanup
+		t.Fatalf("open jid map: %v", err)
+	}
+
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	mcpInR, mcpInW := io.Pipe()
+	mcpOutR, mcpOutW := io.Pipe()
+	mcpSrv := mcp.NewServer("soak-mcp", "0.0.20", logger)
+	mcpDone := make(chan error, 1)
+	go func() { mcpDone <- mcpSrv.Serve(ctx, mcpInR, mcpOutW) }()
+
+	provider := &countingProvider{name: "soak-fake", text: "ok"}
+	ag := agent.New(provider, tools.NewRegistry(), logger, agent.Options{
+		MaxIterations: 3,
+		Checkpoint:    func(c context.Context, s *agent.Session) error { return store.Save(c, s) },
+		Progress:      progress.NewBus(progress.BusOptions{}),
+	})
+	router := transport.NewRouter(ag, store, jidMap, logger, transport.RouterOptions{
+		Transport: "soak-fake",
+		Allowlist: []string{"soak-sender-0", "soak-sender-1"},
+	})
+	limiter := transport.NewTurnLimiter(4, logger)
+	sup := transport.NewSupervisor(control.NewRegistry(control.RegistryOptions{}), logger)
+	handler := sup.Wrap(limiter.Wrap(router))
+
+	return &soakGraph{
+		handler:  handler,
+		provider: provider,
+		cleanup: func() {
+			cancel()
+			_ = mcpInW.Close()  //nolint:errcheck // cleanup
+			_ = mcpOutR.Close() //nolint:errcheck // cleanup
+			<-mcpDone
+			_ = store.Close() //nolint:errcheck // cleanup
+		},
+	}
+}
+
+func warmUpGraph(t *testing.T, g *soakGraph, n int) {
+	t.Helper()
+	for i := 0; i < n; i++ {
+		if _, err := g.handler.Handle(context.Background(), transport.IncomingMessage{
+			From: "soak-sender-0",
+			Body: fmt.Sprintf("warm-up-%d", i),
+		}); err != nil {
+			t.Fatalf("warm-up handle: %v", err)
+		}
+		g.turns.Add(1)
+	}
+}
+
+func driveGraphLoop(ctx context.Context, g *soakGraph, rate time.Duration) {
 	t := time.NewTicker(rate)
 	defer t.Stop()
+	var tick int64
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			s.Append(agent.NewUserText("drive"))
-			resp, err := p.Complete(ctx, agent.Request{Messages: s.Messages})
-			if err != nil {
+			tick++
+			sender := fmt.Sprintf("soak-sender-%d", tick%2)
+			body := fmt.Sprintf("drive-%d", tick)
+			if tick%100 == 0 {
+				body = "/new"
+			}
+			if _, err := g.handler.Handle(ctx, transport.IncomingMessage{
+				From: sender,
+				Body: body,
+			}); err != nil {
 				return
 			}
-			s.Append(resp.Message)
-			// Bounded history so we don't OOM by growing indefinitely.
-			if len(s.Messages) > 200 {
-				s.Messages = s.Messages[len(s.Messages)-200:]
-			}
+			g.turns.Add(1)
 		}
 	}
 }
@@ -145,8 +206,6 @@ func (c *countingProvider) Complete(_ context.Context, _ agent.Request) (agent.R
 	}, nil
 }
 
-// pickSampleInterval keeps the sample series manageable: aim for
-// ~50 samples over the run.
 func pickSampleInterval(dur time.Duration) time.Duration {
 	target := dur / 50
 	if target < 200*time.Millisecond {
@@ -158,8 +217,6 @@ func pickSampleInterval(dur time.Duration) time.Duration {
 	return target
 }
 
-// pickBaselineAfter matches the run length: for very short runs the
-// baseline is at 10% of the duration; for long runs it's 30 minutes.
 func pickBaselineAfter(dur time.Duration) time.Duration {
 	base := dur / 10
 	if base > 30*time.Minute {
@@ -176,7 +233,6 @@ func parseDurationEnv(key string, dflt time.Duration) time.Duration {
 	if v == "" {
 		return dflt
 	}
-	// Accept integer seconds for CI convenience.
 	if n, err := strconv.Atoi(v); err == nil {
 		return time.Duration(n) * time.Second
 	}

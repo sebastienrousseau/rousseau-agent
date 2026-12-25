@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -31,7 +32,8 @@ type StatusReport struct {
 }
 
 func newStatusCmd(opts *Options) *cobra.Command {
-	return &cobra.Command{
+	var asJSON bool
+	cmd := &cobra.Command{
 		Use:   "status",
 		Short: "Print a runtime status snapshot (session count, cron state, DB health)",
 		Long: "status is designed to run alongside a live daemon — it opens\n" +
@@ -52,10 +54,17 @@ func newStatusCmd(opts *Options) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if asJSON {
+				enc := json.NewEncoder(cmd.OutOrStdout())
+				enc.SetIndent("", "  ")
+				return enc.Encode(report)
+			}
 			renderStatus(cmd.OutOrStdout(), report)
 			return nil
 		},
 	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, "emit runtime status snapshot as JSON")
+	return cmd
 }
 
 // collectStatus opens the sqlite store read-only and gathers a

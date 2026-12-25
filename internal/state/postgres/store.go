@@ -1,3 +1,5 @@
+//go:build !no_postgres
+
 // Package postgres implements state.Store on top of PostgreSQL
 // via the pgx stdlib driver. Purpose-built for the multi-replica
 // HA story (ROADMAP §2.4): multiple rousseau-agent instances

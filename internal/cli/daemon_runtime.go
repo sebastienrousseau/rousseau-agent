@@ -93,13 +93,18 @@ func (w *daemonWiring) supervisorFor(name string, logger *slog.Logger) *transpor
 }
 
 // startCron starts a cron scheduler using w.CronStore, w.turnLimiter,
-// and the provided Delivery.
+// persistent cron leases (when supported by w.CronStore), and Delivery.
 func (w *daemonWiring) startCron(ctx context.Context, delivery rcron.Delivery, logger *slog.Logger) (func(), error) {
+	leases, ok := w.CronStore.(rcron.LeaseStore)
+	if !ok {
+		leases = rcron.NewMemoryLeaseStore()
+	}
 	scheduler := rcron.New(rcron.Config{
 		Store:       w.CronStore,
 		Runner:      &rcron.ProviderRunner{Provider: w.Provider},
 		Delivery:    delivery,
 		AcquireTurn: w.turnLimiter.Acquire,
+		Leases:      leases,
 		Logger:      logger,
 	})
 	if err := scheduler.Start(ctx); err != nil {

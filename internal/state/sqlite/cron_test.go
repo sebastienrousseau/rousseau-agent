@@ -88,3 +88,50 @@ func TestCronStore_UniqueName(t *testing.T) {
 	})
 	assert.Error(t, err)
 }
+
+func TestCronStore_SetNextRunAndTryAcquireLease(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "cron-shared.db")
+	s1, err := Open(ctx, path)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s1.Close() }) //nolint:errcheck // test cleanup
+	cs1, err := NewCronStore(ctx, s1)
+	require.NoError(t, err)
+
+	s2, err := Open(ctx, path)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s2.Close() }) //nolint:errcheck // test cleanup
+	cs2, err := NewCronStore(ctx, s2)
+	require.NoError(t, err)
+
+	require.NoError(t, cs1.Put(ctx, CronJob{
+		ID: "j-next", Name: "hourly", CronExpr: "0 * * * *", Prompt: "check", Enabled: true,
+	}))
+	next := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
+	require.NoError(t, cs1.SetNextRun(ctx, "j-next", time.Time{}))
+	require.NoError(t, cs1.SetNextRun(ctx, "j-next", next))
+
+	jobs, err := cs2.List(ctx)
+	require.NoError(t, err)
+	require.Len(t, jobs, 1)
+	require.NotNil(t, jobs[0].NextRunAt)
+	assert.WithinDuration(t, next, *jobs[0].NextRunAt, time.Second)
+
+	slot := time.Now().UTC().Truncate(time.Minute)
+	ok, err := cs1.TryAcquireLease(ctx, "j-next", slot, time.Minute)
+	require.NoError(t, err)
+	assert.True(t, ok)
+
+	ok, err = cs2.TryAcquireLease(ctx, "j-next", slot, time.Minute)
+	require.NoError(t, err)
+	assert.False(t, ok, "second handle must not acquire active lease for same slot")
+
+	// Expired lease can be re-acquired.
+	slotOld := slot.Add(-time.Hour)
+	ok, err = cs1.TryAcquireLease(ctx, "j-next", slotOld, -time.Second)
+	require.NoError(t, err)
+	assert.True(t, ok)
+	ok, err = cs2.TryAcquireLease(ctx, "j-next", slotOld, time.Minute)
+	require.NoError(t, err)
+	assert.True(t, ok)
+}

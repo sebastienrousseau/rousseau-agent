@@ -21,17 +21,19 @@ type BedrockConfig struct {
 // OpenAIConfig configures the OpenAI-compatible provider. Shared by
 // openai / openrouter / ollama / other OpenAI-shim endpoints.
 type OpenAIConfig struct {
-	APIKey    string `mapstructure:"api_key"`
-	Model     string `mapstructure:"model"`
-	BaseURL   string `mapstructure:"base_url"`
-	MaxTokens int64  `mapstructure:"max_tokens"`
+	APIKey     string `mapstructure:"api_key"`
+	APIKeyFile string `mapstructure:"api_key_file"`
+	Model      string `mapstructure:"model"`
+	BaseURL    string `mapstructure:"base_url"`
+	MaxTokens  int64  `mapstructure:"max_tokens"`
 }
 
 // AnthropicConfig configures the direct Anthropic API provider.
 type AnthropicConfig struct {
-	APIKey    string `mapstructure:"api_key"`
-	Model     string `mapstructure:"model"`
-	MaxTokens int64  `mapstructure:"max_tokens"`
+	APIKey     string `mapstructure:"api_key"`
+	APIKeyFile string `mapstructure:"api_key_file"`
+	Model      string `mapstructure:"model"`
+	MaxTokens  int64  `mapstructure:"max_tokens"`
 }
 
 // ClaudeCLIConfig configures the claudecli (subprocess) provider.

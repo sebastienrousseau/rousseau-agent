@@ -1,12 +1,36 @@
 package reliability
 
+import "time"
+
 // DecisionCalibration holds Brier score and Expected Calibration Error
 // (ECE) for one named decision type (Metadata["decision_type"]).
 type DecisionCalibration struct {
-	DecisionType string
-	Count        int
-	Brier        float64
-	ECE          float64
+	DecisionType string  `json:"decision_type"`
+	Count        int     `json:"count"`
+	Brier        float64 `json:"brier"`
+	ECE          float64 `json:"ece"`
+}
+
+// DecisionCalibration computes per-decision-type Brier and ECE for all
+// predictability pairs recorded within window (0 = all retained samples).
+func (a *Aggregator) DecisionCalibration(window time.Duration) map[string]DecisionCalibration {
+	if a == nil {
+		return nil
+	}
+	a.mu.RLock()
+	var filtered []Sample
+	cutoff := time.Time{}
+	if window > 0 {
+		cutoff = a.now().Add(-window)
+	}
+	for _, s := range a.samples {
+		if !cutoff.IsZero() && !s.At.IsZero() && s.At.Before(cutoff) {
+			continue
+		}
+		filtered = append(filtered, s)
+	}
+	a.mu.RUnlock()
+	return DecisionCalibrationByType(filtered)
 }
 
 // DecisionCalibrationByType groups predictability (confidence, outcome)

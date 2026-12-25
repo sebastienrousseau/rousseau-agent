@@ -1,3 +1,5 @@
+//go:build !no_postgres
+
 package postgres
 
 import (
@@ -33,7 +35,15 @@ CREATE TABLE IF NOT EXISTS cron_jobs (
     deliver_to  TEXT NOT NULL,
     enabled     BOOLEAN NOT NULL DEFAULT TRUE,
     created_at  TIMESTAMPTZ NOT NULL,
-    last_run_at TIMESTAMPTZ NULL
+    last_run_at TIMESTAMPTZ NULL,
+    next_run_at TIMESTAMPTZ NULL
+);
+ALTER TABLE cron_jobs ADD COLUMN IF NOT EXISTS next_run_at TIMESTAMPTZ NULL;
+CREATE TABLE IF NOT EXISTS cron_leases (
+    job_id     TEXT NOT NULL,
+    slot_unix  BIGINT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (job_id, slot_unix)
 );
 `
 
@@ -85,7 +95,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7)
 // List returns every job newest-first.
 func (c *CronStore) List(ctx context.Context) ([]CronJob, error) {
 	const q = `
-SELECT id, name, cron_expr, prompt, deliver_to, enabled, created_at, last_run_at
+SELECT id, name, cron_expr, prompt, deliver_to, enabled, created_at, last_run_at, next_run_at
 FROM cron_jobs ORDER BY created_at DESC
 `
 	rows, err := c.db.QueryContext(ctx, q)
@@ -99,16 +109,21 @@ FROM cron_jobs ORDER BY created_at DESC
 		var (
 			job     CronJob
 			lastRun sql.NullTime
+			nextRun sql.NullTime
 		)
 		if err := rows.Scan(
 			&job.ID, &job.Name, &job.CronExpr, &job.Prompt, &job.DeliverTo,
-			&job.Enabled, &job.CreatedAt, &lastRun,
+			&job.Enabled, &job.CreatedAt, &lastRun, &nextRun,
 		); err != nil {
 			return nil, err
 		}
 		if lastRun.Valid {
 			t := lastRun.Time.UTC()
 			job.LastRunAt = &t
+		}
+		if nextRun.Valid {
+			t := nextRun.Time.UTC()
+			job.NextRunAt = &t
 		}
 		out = append(out, job)
 	}
@@ -131,4 +146,31 @@ func (c *CronStore) SetEnabled(ctx context.Context, id string, enabled bool) err
 func (c *CronStore) RecordRun(ctx context.Context, id string, at time.Time) error {
 	_, err := c.db.ExecContext(ctx, `UPDATE cron_jobs SET last_run_at = $1 WHERE id = $2`, at.UTC(), id)
 	return err
+}
+
+// SetNextRun persists the next scheduled execution time for id.
+func (c *CronStore) SetNextRun(ctx context.Context, id string, next time.Time) error {
+	if next.IsZero() {
+		return nil
+	}
+	_, err := c.db.ExecContext(ctx, `UPDATE cron_jobs SET next_run_at = $1 WHERE id = $2`, next.UTC(), id)
+	return err
+}
+
+// TryAcquireLease atomically claims (jobID, slot) for ttl across
+// replicas sharing this Postgres database.
+func (c *CronStore) TryAcquireLease(ctx context.Context, jobID string, slot time.Time, ttl time.Duration) (bool, error) {
+	now := time.Now().UTC()
+	const q = `
+INSERT INTO cron_leases (job_id, slot_unix, expires_at)
+VALUES ($1, $2, $3)
+ON CONFLICT (job_id, slot_unix) DO UPDATE
+SET expires_at = EXCLUDED.expires_at
+WHERE cron_leases.expires_at <= $4`
+	res, err := c.db.ExecContext(ctx, q, jobID, slot.UTC().Unix(), now.Add(ttl), now)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
 }

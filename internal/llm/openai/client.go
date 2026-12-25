@@ -1,3 +1,5 @@
+//go:build !no_openai
+
 // Package openai implements model.Provider on top of the
 // OpenAI-compatible Chat Completions API. BaseURL configuration means
 // the same code serves OpenAI, OpenRouter, together.ai, deepinfra,

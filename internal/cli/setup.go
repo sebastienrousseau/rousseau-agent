@@ -35,7 +35,10 @@ import (
 func newSetupCmd(_ *Options) *cobra.Command {
 	var (
 		nonInteractive bool
+		yesFlag        bool
 		configPath     string
+		providerFlag   string
+		transportFlag  string
 	)
 	cmd := &cobra.Command{
 		Use:   "setup",
@@ -45,14 +48,14 @@ func newSetupCmd(_ *Options) *cobra.Command {
   1. LLM provider (Claude CLI / Anthropic API / OpenAI / Ollama)
   2. Primary chat transport (WhatsApp / Telegram / Signal / Discord
      / Matrix / Slack / Email / CLI-only)
-  3. Provider-specific credentials / allowlist JIDs as needed
+  3. Provider-specific credentials (stored via _file or env var) / allowlist JIDs
 
-Writes ~/.config/rousseau/config.yaml (or --config path). Refuses
-to overwrite an existing file without confirmation. Ends with the
-exact command to run next.
+Writes $XDG_CONFIG_HOME/rousseau/config.yaml (or --config path) with
+permission_mode: dontAsk by default. Refuses to overwrite an existing file
+without confirmation. Ends with the exact command to run next.
 
-Non-interactive mode (--yes) accepts defaults for every prompt —
-useful for CI or dotfile-driven install flows.`,
+Non-interactive mode (--non-interactive / --yes) accepts defaults or
+--provider / --transport flags for CI or dotfile-driven install flows.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			path := configPath
@@ -67,12 +70,17 @@ useful for CI or dotfile-driven install flows.`,
 				in:             cmd.InOrStdin(),
 				out:            cmd.OutOrStdout(),
 				configPath:     path,
-				nonInteractive: nonInteractive,
+				nonInteractive: nonInteractive || yesFlag,
+				providerFlag:   strings.TrimSpace(providerFlag),
+				transportFlag:  strings.TrimSpace(transportFlag),
 			}
 			return w.run()
 		},
 	}
-	cmd.Flags().BoolVarP(&nonInteractive, "yes", "y", false, "accept defaults for every prompt (non-interactive)")
+	cmd.Flags().BoolVarP(&yesFlag, "yes", "y", false, "accept defaults for every prompt (non-interactive)")
+	cmd.Flags().BoolVar(&nonInteractive, "non-interactive", false, "accept defaults or flag values without prompting")
+	cmd.Flags().StringVar(&providerFlag, "provider", "", "LLM provider (claudecli, anthropic, openai, ollama)")
+	cmd.Flags().StringVar(&transportFlag, "transport", "", "primary chat transport (whatsapp, telegram, signal, discord, matrix, slack, email, cli)")
 	cmd.Flags().StringVar(&configPath, "config", "", "config file to write (default: $XDG_CONFIG_HOME/rousseau/config.yaml)")
 	return cmd
 }
@@ -99,18 +107,22 @@ type setupWizard struct {
 	out            io.Writer
 	configPath     string
 	nonInteractive bool
+	providerFlag   string
+	transportFlag  string
 }
 
 // setupAnswers captures the operator's selections. Serialised to
 // YAML in writeConfig — see the config.Config struct for the
 // canonical schema.
 type setupAnswers struct {
-	Provider     string // "claudecli" | "anthropic" | "openai" | "ollama"
-	AnthropicKey string // when Provider == "anthropic"
-	OpenAIKey    string // when Provider == "openai"
-	OllamaURL    string // when Provider == "ollama"
-	Transport    string // "whatsapp" | "telegram" | ... | "cli"
-	WhatsAppJID  string // when Transport == "whatsapp"
+	Provider         string // "claudecli" | "anthropic" | "openai" | "ollama"
+	AnthropicKey     string // written to a 0600 _file, never plaintext in YAML
+	AnthropicKeyFile string // path written to anthropic.api_key_file
+	OpenAIKey        string // written to a 0600 _file, never plaintext in YAML
+	OpenAIKeyFile    string // path written to openai.api_key_file
+	OllamaURL        string // when Provider == "ollama"
+	Transport        string // "whatsapp" | "telegram" | ... | "cli"
+	WhatsAppJID      string // when Transport == "whatsapp"
 }
 
 func (w *setupWizard) run() error {
@@ -169,7 +181,7 @@ func (w *setupWizard) askAll(scanner *bufio.Scanner) (setupAnswers, error) {
 	a := setupAnswers{}
 
 	// Q1 — provider.
-	provider, err := w.askChoice(scanner, "Which LLM provider will you use?",
+	provider, err := w.pickOrAsk(scanner, w.providerFlag, "Which LLM provider will you use?",
 		[]string{
 			"claudecli   — use the local `claude` CLI (Anthropic OAuth via Claude Code)",
 			"anthropic   — direct Anthropic API (needs ANTHROPIC_API_KEY)",
@@ -205,7 +217,7 @@ func (w *setupWizard) askAll(scanner *bufio.Scanner) (setupAnswers, error) {
 	}
 
 	// Q2 — transport.
-	transport, err := w.askChoice(scanner, "Primary chat transport (which channel will you message from?)",
+	transport, err := w.pickOrAsk(scanner, w.transportFlag, "Primary chat transport (which channel will you message from?)",
 		[]string{
 			"whatsapp — the flagship prosumer path (scan QR from phone)",
 			"telegram — bot API long-poll",
@@ -237,11 +249,16 @@ func (w *setupWizard) askAll(scanner *bufio.Scanner) (setupAnswers, error) {
 }
 
 // writeConfig materialises the answers as YAML at w.configPath.
-// Creates the parent directory. File mode 0600 because config
-// may embed API keys.
+// Creates the parent directory. Any provided API key is written to a
+// separate 0600 secret file referenced via api_key_file rather than
+// embedding plaintext secrets inside config.yaml.
 func (w *setupWizard) writeConfig(a setupAnswers) error {
-	if err := os.MkdirAll(filepath.Dir(w.configPath), 0o700); err != nil {
+	dir := filepath.Dir(w.configPath)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("setup: create config dir: %w", err)
+	}
+	if err := writeSetupKeyFiles(dir, &a); err != nil {
+		return err
 	}
 	body := renderSetupYAML(a)
 	if err := os.WriteFile(w.configPath, []byte(body), 0o600); err != nil {
@@ -249,6 +266,31 @@ func (w *setupWizard) writeConfig(a setupAnswers) error {
 	}
 	fmt.Fprintf(w.out, "\n✓  wrote %s (mode 0600)\n", w.configPath) //nolint:errcheck
 	return nil
+}
+
+func writeSetupKeyFiles(dir string, a *setupAnswers) error {
+	if a.AnthropicKey != "" && a.AnthropicKeyFile == "" {
+		p := filepath.Join(dir, "anthropic_api_key")
+		if err := os.WriteFile(p, []byte(a.AnthropicKey+"\n"), 0o600); err != nil {
+			return fmt.Errorf("setup: write %s: %w", p, err)
+		}
+		a.AnthropicKeyFile = p
+	}
+	if a.OpenAIKey != "" && a.OpenAIKeyFile == "" {
+		p := filepath.Join(dir, "openai_api_key")
+		if err := os.WriteFile(p, []byte(a.OpenAIKey+"\n"), 0o600); err != nil {
+			return fmt.Errorf("setup: write %s: %w", p, err)
+		}
+		a.OpenAIKeyFile = p
+	}
+	return nil
+}
+
+func (w *setupWizard) pickOrAsk(scanner *bufio.Scanner, preset, question string, options []string, defaultKey string) (string, error) {
+	if preset != "" {
+		return preset, nil
+	}
+	return w.askChoice(scanner, question, options, defaultKey)
 }
 
 // renderSetupYAML materialises the answers as YAML. Kept as a
@@ -260,31 +302,7 @@ func renderSetupYAML(a setupAnswers) string {
 	b.WriteString("# Docs: https://github.com/sebastienrousseau/rousseau-agent/tree/main/docs\n\n")
 
 	b.WriteString("provider: " + a.Provider + "\n\n")
-
-	switch a.Provider {
-	case "anthropic":
-		b.WriteString("anthropic:\n")
-		if a.AnthropicKey != "" {
-			b.WriteString("  api_key: " + a.AnthropicKey + "\n")
-		} else {
-			b.WriteString("  # api_key: sk-ant-...   # or export ANTHROPIC_API_KEY\n")
-		}
-		b.WriteString("\n")
-	case "openai":
-		b.WriteString("openai:\n")
-		if a.OpenAIKey != "" {
-			b.WriteString("  api_key: " + a.OpenAIKey + "\n")
-		} else {
-			b.WriteString("  # api_key: sk-...        # or export OPENAI_API_KEY\n")
-		}
-		b.WriteString("  model: gpt-5\n")
-		b.WriteString("\n")
-	case "ollama":
-		b.WriteString("ollama:\n")
-		b.WriteString("  base_url: " + a.OllamaURL + "\n")
-		b.WriteString("  model: llama3.1:8b\n")
-		b.WriteString("\n")
-	}
+	renderProviderBlock(&b, a)
 
 	b.WriteString("state:\n")
 	b.WriteString("  driver: sqlite\n")
@@ -307,6 +325,34 @@ func renderSetupYAML(a setupAnswers) string {
 		b.WriteString("\n")
 	}
 	return b.String()
+}
+
+func renderProviderBlock(b *strings.Builder, a setupAnswers) {
+	switch a.Provider {
+	case "", "claudecli":
+		b.WriteString("claudecli:\n")
+		b.WriteString("  permission_mode: dontAsk\n\n")
+	case "anthropic":
+		b.WriteString("anthropic:\n")
+		if a.AnthropicKeyFile != "" {
+			b.WriteString("  api_key_file: " + a.AnthropicKeyFile + "\n")
+		} else {
+			b.WriteString("  api_key: ${ANTHROPIC_API_KEY}\n")
+		}
+		b.WriteString("\n")
+	case "openai":
+		b.WriteString("openai:\n")
+		if a.OpenAIKeyFile != "" {
+			b.WriteString("  api_key_file: " + a.OpenAIKeyFile + "\n")
+		} else {
+			b.WriteString("  api_key: ${OPENAI_API_KEY}\n")
+		}
+		b.WriteString("  model: gpt-5\n\n")
+	case "ollama":
+		b.WriteString("ollama:\n")
+		b.WriteString("  base_url: " + a.OllamaURL + "\n")
+		b.WriteString("  model: llama3.1:8b\n\n")
+	}
 }
 
 func (w *setupWizard) printNextSteps(a setupAnswers) {

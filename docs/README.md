@@ -41,12 +41,13 @@ published at <https://rousseau-agent.com>.
 
 ## Protocols & Features
 
+- [Configuration Reference](guides/configuration.md)
 - [A2A Protocol](a2a.md) and [A2A Conformance](a2a-conformance.md)
 - [Skills System](skills.md)
-- [Workspaces](workspaces.md)
-- [Progress Updates](progress-updates.md)
-- [Plan Mode](plan-mode.md)
-- [Letta Memory](memory-letta.md)
+- [Workspaces](guides/workspaces.md)
+- [Progress Updates](guides/progress-updates.md)
+- [Plan Mode](guides/plan-mode.md)
+- [Letta Memory](guides/memory-letta.md)
 - [Reliability & Calibration](reliability.md)
 - [Demo & Onboarding](demo/README.md)
 

@@ -1,10 +1,14 @@
 package agent
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
+
+	"github.com/sebastienrousseau/rousseau-agent/internal/pricing"
 )
 
 // ErrDailyBudgetExceeded is returned when a sender has reached their
@@ -68,4 +72,47 @@ func (b *DailyBudget) Add(sender string, usd float64, now time.Time) float64 {
 	cur.total += usd
 	b.spend[sender] = cur
 	return cur.total
+}
+
+func budgetKey(s *Session) string {
+	if s.Sender != "" {
+		return s.Sender
+	}
+	return s.ID
+}
+
+func (a *Agent) checkDailyBudget(s *Session) error {
+	if a.opts.DailyBudget == nil {
+		return nil
+	}
+	err := a.opts.DailyBudget.Check(budgetKey(s), time.Now())
+	if err != nil {
+		a.logger.Warn("agent.daily_budget_exceeded",
+			slog.String("sender", budgetKey(s)),
+			slog.String("err", err.Error()),
+		)
+	}
+	return err
+}
+
+func (a *Agent) recordTurnCost(ctx context.Context, s *Session, resp Response) {
+	if a.opts.CostRecorder != nil {
+		evt := CostEvent{
+			SessionID: s.ID,
+			Provider:  a.provider.Name(),
+			Model:     resp.Model,
+			Usage:     resp.Usage,
+		}
+		if rerr := a.opts.CostRecorder.Record(ctx, evt); rerr != nil {
+			a.logger.Warn("agent.cost_record_failed",
+				slog.String("session_id", s.ID),
+				slog.String("err", rerr.Error()),
+			)
+		}
+	}
+	if a.opts.DailyBudget != nil {
+		if cost, _ := pricing.Estimate(resp.Usage, resp.Model, nil); cost > 0 {
+			a.opts.DailyBudget.Add(budgetKey(s), cost, time.Now())
+		}
+	}
 }

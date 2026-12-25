@@ -37,6 +37,7 @@ func TestDefaultConfigPath_FallsBackToHomeConfig(t *testing.T) {
 func TestRenderSetupYAML_ClaudeCLIMinimal(t *testing.T) {
 	got := renderSetupYAML(setupAnswers{Provider: "claudecli", Transport: "cli"})
 	assert.Contains(t, got, "provider: claudecli")
+	assert.Contains(t, got, "permission_mode: dontAsk")
 	assert.Contains(t, got, "state:\n  driver: sqlite")
 	assert.NotContains(t, got, "anthropic:", "claudecli provider must not emit anthropic block")
 	assert.NotContains(t, got, "api_key")
@@ -44,24 +45,23 @@ func TestRenderSetupYAML_ClaudeCLIMinimal(t *testing.T) {
 		"cli-only transport must not emit WhatsApp env-var hint")
 }
 
-func TestRenderSetupYAML_AnthropicWithKey(t *testing.T) {
-	got := renderSetupYAML(setupAnswers{Provider: "anthropic", AnthropicKey: "sk-ant-example"})
+func TestRenderSetupYAML_AnthropicWithKeyFile(t *testing.T) {
+	got := renderSetupYAML(setupAnswers{Provider: "anthropic", AnthropicKeyFile: "/tmp/anthropic_api_key"})
 	assert.Contains(t, got, "provider: anthropic")
 	assert.Contains(t, got, "anthropic:")
-	assert.Contains(t, got, "api_key: sk-ant-example")
+	assert.Contains(t, got, "api_key_file: /tmp/anthropic_api_key")
 }
 
-func TestRenderSetupYAML_AnthropicWithoutKeyEmitsHint(t *testing.T) {
+func TestRenderSetupYAML_AnthropicWithoutKeyUsesEnv(t *testing.T) {
 	got := renderSetupYAML(setupAnswers{Provider: "anthropic"})
 	assert.Contains(t, got, "provider: anthropic")
-	assert.Contains(t, got, "# api_key:", "empty key must emit a commented-out example line")
-	assert.Contains(t, got, "ANTHROPIC_API_KEY")
+	assert.Contains(t, got, "api_key: ${ANTHROPIC_API_KEY}")
 }
 
-func TestRenderSetupYAML_OpenAIIncludesModel(t *testing.T) {
-	got := renderSetupYAML(setupAnswers{Provider: "openai", OpenAIKey: "sk-example"})
+func TestRenderSetupYAML_OpenAIIncludesModelAndKeyFile(t *testing.T) {
+	got := renderSetupYAML(setupAnswers{Provider: "openai", OpenAIKeyFile: "/tmp/openai_api_key"})
 	assert.Contains(t, got, "provider: openai")
-	assert.Contains(t, got, "api_key: sk-example")
+	assert.Contains(t, got, "api_key_file: /tmp/openai_api_key")
 	assert.Contains(t, got, "model: gpt-5")
 }
 
@@ -230,5 +230,27 @@ func TestNewSetupCmd_Registered(t *testing.T) {
 func TestNewSetupCmd_HasExpectedFlags(t *testing.T) {
 	cmd := newSetupCmd(&Options{})
 	assert.NotNil(t, cmd.Flags().Lookup("yes"))
+	assert.NotNil(t, cmd.Flags().Lookup("non-interactive"))
+	assert.NotNil(t, cmd.Flags().Lookup("provider"))
+	assert.NotNil(t, cmd.Flags().Lookup("transport"))
 	assert.NotNil(t, cmd.Flags().Lookup("config"))
+}
+
+func TestWriteConfig_WritesAPIKeyToSeparate0600File(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	w := setupWizard{configPath: path, out: &bytes.Buffer{}}
+	require.NoError(t, w.writeConfig(setupAnswers{
+		Provider:     "anthropic",
+		AnthropicKey: "sk-ant-secret-file",
+		Transport:    "cli",
+	}))
+	cfgBytes, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.NotContains(t, string(cfgBytes), "sk-ant-secret-file", "plaintext key must not be embedded in config.yaml")
+	assert.Contains(t, string(cfgBytes), "api_key_file:")
+
+	keyBytes, err := os.ReadFile(filepath.Join(dir, "anthropic_api_key"))
+	require.NoError(t, err)
+	assert.Equal(t, "sk-ant-secret-file\n", string(keyBytes))
 }
