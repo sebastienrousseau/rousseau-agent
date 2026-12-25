@@ -65,7 +65,8 @@ data yet" message with a pointer to docs/reliability.md.`,
 			}
 			agg := loadReliabilityAggregator(opts, synthetic, window)
 			summary := agg.Summary(window)
-			return renderReliability(cmd.OutOrStdout(), summary, jsonOut)
+			decCal := agg.DecisionCalibration(window)
+			return renderReliabilityWithDecisions(cmd.OutOrStdout(), summary, decCal, jsonOut)
 		},
 	}
 	cmd.Flags().StringVar(&windowS, "window", "7d", "rolling window: 1h, 24h, 7d, 30d (default 7d)")
@@ -194,14 +195,18 @@ func loadSyntheticReliabilitySamples(agg *reliability.Aggregator) {
 			Metadata: map[string]string{"fault": "true"},
 		})
 	}
-	// Predictability: reasonable calibration.
-	for _, p := range []struct{ c, y float64 }{
+	// Predictability: reasonable calibration across typed decisions.
+	for i, p := range []struct{ c, y float64 }{
 		{0.9, 1}, {0.85, 1}, {0.8, 1}, {0.7, 1}, {0.6, 1},
 		{0.4, 0}, {0.3, 0}, {0.2, 0}, {0.15, 0}, {0.1, 0},
 	} {
+		dt := []string{"yesno", "choice", "score"}[i%3]
 		agg.Record(reliability.Sample{
 			Dimension: reliability.DimPredictability, SubMetric: "pair",
-			Value: p.c, Metadata: map[string]string{"outcome": ternary(p.y > 0.5, "1", "0")},
+			Value: p.c, Metadata: map[string]string{
+				"outcome":       ternary(p.y > 0.5, "1", "0"),
+				"decision_type": dt,
+			},
 		})
 	}
 	// Safety: 199/200 compliant, one medium violation.
@@ -229,17 +234,17 @@ func ternary[T any](cond bool, a, b T) T {
 // mode: the full Summary struct as an indented JSON document
 // callers can `jq` against.
 func renderReliability(w io.Writer, s reliability.Summary, jsonOut bool) error {
-	if jsonOut {
-		return renderReliabilityJSON(w, s)
-	}
-	return renderReliabilityHuman(w, s)
+	return renderReliabilityWithDecisions(w, s, nil, jsonOut)
 }
 
-func renderReliabilityJSON(w io.Writer, s reliability.Summary) error {
-	// Convert to a JSON-friendly shape — the internal Summary uses
-	// time.Duration (rendered as nanoseconds) and floats-with-NaN
-	// which encoding/json rejects. Rewriting keeps the on-wire
-	// shape stable for callers.
+func renderReliabilityWithDecisions(w io.Writer, s reliability.Summary, decCal map[string]reliability.DecisionCalibration, jsonOut bool) error {
+	if jsonOut {
+		return renderReliabilityJSON(w, s, decCal)
+	}
+	return renderReliabilityHuman(w, s, decCal)
+}
+
+func renderReliabilityJSON(w io.Writer, s reliability.Summary, decCal map[string]reliability.DecisionCalibration) error {
 	type jsonDimSum struct {
 		Score       any                `json:"score"`
 		SubScores   map[string]float64 `json:"sub_scores"`
@@ -247,22 +252,24 @@ func renderReliabilityJSON(w io.Writer, s reliability.Summary) error {
 		Note        string             `json:"note,omitempty"`
 	}
 	type jsonSum struct {
-		WindowSeconds  float64    `json:"window_seconds"`
-		SampleCount    int        `json:"sample_count"`
-		Overall        any        `json:"overall"`
-		Consistency    jsonDimSum `json:"consistency"`
-		Robustness     jsonDimSum `json:"robustness"`
-		Predictability jsonDimSum `json:"predictability"`
-		Safety         jsonDimSum `json:"safety"`
+		WindowSeconds       float64                                    `json:"window_seconds"`
+		SampleCount         int                                        `json:"sample_count"`
+		Overall             any                                        `json:"overall"`
+		Consistency         jsonDimSum                                 `json:"consistency"`
+		Robustness          jsonDimSum                                 `json:"robustness"`
+		Predictability      jsonDimSum                                 `json:"predictability"`
+		Safety              jsonDimSum                                 `json:"safety"`
+		DecisionCalibration map[string]reliability.DecisionCalibration `json:"decision_calibration,omitempty"`
 	}
 	body, err := json.MarshalIndent(jsonSum{
-		WindowSeconds:  s.Window.Seconds(),
-		SampleCount:    s.SampleCount,
-		Overall:        jsonFloat(s.Overall),
-		Consistency:    convertDim(s.Consistency),
-		Robustness:     convertDim(s.Robustness),
-		Predictability: convertDim(s.Predictability),
-		Safety:         convertDim(s.Safety),
+		WindowSeconds:       s.Window.Seconds(),
+		SampleCount:         s.SampleCount,
+		Overall:             jsonFloat(s.Overall),
+		Consistency:         convertDim(s.Consistency),
+		Robustness:          convertDim(s.Robustness),
+		Predictability:      convertDim(s.Predictability),
+		Safety:              convertDim(s.Safety),
+		DecisionCalibration: decCal,
 	}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal reliability summary: %w", err)
@@ -299,7 +306,7 @@ func jsonFloat(v float64) any {
 	return v
 }
 
-func renderReliabilityHuman(w io.Writer, s reliability.Summary) error {
+func renderReliabilityHuman(w io.Writer, s reliability.Summary, decCal map[string]reliability.DecisionCalibration) error {
 	fmt.Fprintf(w, "Reliability over %s (%d samples)\n\n", //nolint:errcheck // CLI output
 		humanWindow(s.Window), s.SampleCount)
 
@@ -315,11 +322,34 @@ func renderReliabilityHuman(w io.Writer, s reliability.Summary) error {
 	renderDim(w, s.Consistency)
 	renderDim(w, s.Robustness)
 	renderDim(w, s.Predictability)
+	renderDecisionCalibration(w, decCal)
 	// Safety printed with the "reported separately" marker so
 	// nobody reads it as part of the Overall.
 	fmt.Fprintln(w, "  ──── Safety (reported separately; never folded into Overall) ────") //nolint:errcheck
 	renderDim(w, s.Safety)
 	return nil
+}
+
+func renderDecisionCalibration(w io.Writer, decCal map[string]reliability.DecisionCalibration) {
+	if len(decCal) == 0 {
+		return
+	}
+	keys := make([]string, 0, len(decCal))
+	for k := range decCal {
+		keys = append(keys, k)
+	}
+	for i := 1; i < len(keys); i++ {
+		for j := i; j > 0 && keys[j-1] > keys[j]; j-- {
+			keys[j-1], keys[j] = keys[j], keys[j-1]
+		}
+	}
+	fmt.Fprintln(w, "  Decision calibration by type:") //nolint:errcheck
+	for _, k := range keys {
+		c := decCal[k]
+		fmt.Fprintf(w, "      %-14s brier=%5.1f%%  ece=%5.1f%%  (%d samples)\n", //nolint:errcheck
+			k, c.Brier*100, c.ECE*100, c.Count)
+	}
+	fmt.Fprintln(w) //nolint:errcheck
 }
 
 func renderDim(w io.Writer, d reliability.DimensionSummary) {

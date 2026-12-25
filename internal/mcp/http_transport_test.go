@@ -143,3 +143,66 @@ func TestStreamableHTTP_ClientAndServerErrorPaths(t *testing.T) {
 	_ = resp.Body.Close()
 	assert.Equal(t, http.StatusRequestEntityTooLarge, resp.StatusCode)
 }
+
+func TestStreamableHTTP_ListToolsAndCallTool(t *testing.T) {
+	srv := NewServer("rousseau-http", "0.0.20", nil)
+	srv.MustRegister(ToolSpec{
+		Name:        "echo",
+		Description: "echoes text",
+		InputSchema: json.RawMessage(`{"type":"object"}`),
+		Handler: func(_ context.Context, args json.RawMessage) (Result, error) {
+			return Result{Content: []Content{{Type: "text", Text: string(args)}}}, nil
+		},
+	})
+	ts := httptest.NewServer(srv.HTTPHandler(HTTPServerOptions{}))
+	defer ts.Close()
+
+	c := NewHTTPClient(ts.URL, nil)
+	assert.Equal(t, ts.URL, c.Name())
+	c.ServerName = "remote"
+	assert.Equal(t, "remote", c.Name())
+
+	tools, err := c.ListTools(context.Background())
+	require.NoError(t, err)
+	require.Len(t, tools, 1)
+	assert.Equal(t, "echo", tools[0].Name)
+
+	// Nil, empty RawMessage, populated RawMessage, and struct args.
+	res, err := c.CallTool(context.Background(), "echo", nil)
+	require.NoError(t, err)
+	assert.Equal(t, "{}", res.Content[0].Text)
+
+	res, err = c.CallTool(context.Background(), "echo", json.RawMessage{})
+	require.NoError(t, err)
+	assert.Equal(t, "{}", res.Content[0].Text)
+
+	res, err = c.CallTool(context.Background(), "echo", json.RawMessage(`{"x":1}`))
+	require.NoError(t, err)
+	assert.Equal(t, `{"x":1}`, res.Content[0].Text)
+
+	res, err = c.CallTool(context.Background(), "echo", map[string]string{"k": "v"})
+	require.NoError(t, err)
+	assert.Contains(t, res.Content[0].Text, `"k":"v"`)
+
+	_, err = c.CallTool(context.Background(), "echo", make(chan int))
+	require.Error(t, err)
+	require.NoError(t, c.Close())
+
+	// Decode errors from malformed result payloads.
+	badRes := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":"not-an-object"}`)) //nolint:errcheck
+	}))
+	defer badRes.Close()
+	badClient := NewHTTPClient(badRes.URL, nil)
+	_, err = badClient.ListTools(context.Background())
+	require.Error(t, err)
+	_, err = badClient.CallTool(context.Background(), "echo", nil)
+	require.Error(t, err)
+
+	// Transport errors propagate on ListTools and CallTool.
+	badRes.Close()
+	_, err = badClient.ListTools(context.Background())
+	require.Error(t, err)
+	_, err = badClient.CallTool(context.Background(), "echo", nil)
+	require.Error(t, err)
+}

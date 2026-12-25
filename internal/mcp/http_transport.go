@@ -99,6 +99,7 @@ func writeJSONEnvelope(w http.ResponseWriter, status int, env *Envelope) {
 // HTTPClient speaks MCP 2026-07-28 Streamable HTTP with optional OAuth 2.1
 // Bearer authentication.
 type HTTPClient struct {
+	ServerName    string
 	Endpoint      string
 	Client        *http.Client
 	TokenProvider func(ctx context.Context) (string, error)
@@ -112,6 +113,69 @@ func NewHTTPClient(endpoint string, tokenProvider func(ctx context.Context) (str
 		Client:        &http.Client{Timeout: 30 * time.Second},
 		TokenProvider: tokenProvider,
 	}
+}
+
+// Name returns the configured server label for tool-name prefixing.
+func (c *HTTPClient) Name() string {
+	if c.ServerName != "" {
+		return c.ServerName
+	}
+	return c.Endpoint
+}
+
+// Close releases idle HTTP connections held by the client.
+func (c *HTTPClient) Close() error {
+	if c.Client != nil {
+		c.Client.CloseIdleConnections()
+	}
+	return nil
+}
+
+// ListTools discovers tools advertised by the remote HTTP MCP server.
+func (c *HTTPClient) ListTools(ctx context.Context) ([]Tool, error) {
+	raw, err := c.Call(ctx, MethodToolsList, nil)
+	if err != nil {
+		return nil, err
+	}
+	var out ToolsListResult
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("mcp http: decode tools/list: %w", err)
+	}
+	return out.Tools, nil
+}
+
+// CallTool invokes a single tool on the remote HTTP MCP server.
+func (c *HTTPClient) CallTool(ctx context.Context, name string, arguments any) (ToolsCallResult, error) {
+	rawArgs, err := marshalToolArgs(arguments)
+	if err != nil {
+		return ToolsCallResult{}, err
+	}
+	raw, err := c.Call(ctx, MethodToolsCall, ToolsCallParams{Name: name, Arguments: rawArgs})
+	if err != nil {
+		return ToolsCallResult{}, err
+	}
+	var out ToolsCallResult
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return ToolsCallResult{}, fmt.Errorf("mcp http: decode tools/call: %w", err)
+	}
+	return out, nil
+}
+
+func marshalToolArgs(arguments any) (json.RawMessage, error) {
+	if arguments == nil {
+		return json.RawMessage(`{}`), nil
+	}
+	if raw, ok := arguments.(json.RawMessage); ok {
+		if len(raw) == 0 {
+			return json.RawMessage(`{}`), nil
+		}
+		return raw, nil
+	}
+	b, err := json.Marshal(arguments)
+	if err != nil {
+		return nil, fmt.Errorf("mcp http: marshal arguments: %w", err)
+	}
+	return b, nil
 }
 
 // Call invokes an MCP JSON-RPC method over Streamable HTTP.
