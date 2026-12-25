@@ -101,7 +101,30 @@ func buildDaemonGovernance(
 	}, nil
 }
 
+func requireGovernanceProvider(cfg *config.Config, checker license.Checker) error {
+	if cfg == nil || checker == nil || !checker.IsEnabled(license.FeatureGovernanceAdvanced) {
+		return nil
+	}
+	if cfg.Provider != "" && cfg.Provider != "claudecli" {
+		return nil
+	}
+	if cfg.ClaudeCLI.AllowLicensedGovernance {
+		return nil
+	}
+	ap := cfg.Agent.Approver
+	hasGov := len(ap.RBAC.Rules) > 0 || ap.OPA.PolicyFile != "" || len(ap.MultiParty.Rules) > 0
+	if !hasGov {
+		return nil
+	}
+	return errors.New("cli: licensed governance (RBAC, OPA, multi-party) requires an API provider " +
+		"(anthropic, openai, bedrock, or vertex) so rousseau's native approver chain governs every tool call; " +
+		"set provider to an API backend, or set claudecli.allow_licensed_governance: true to opt in explicitly")
+}
+
 func buildApproverChain(ctx context.Context, cfg *config.Config, provider agent.Provider, registry *tools.Registry, checker license.Checker, logger *slog.Logger) (agent.Approver, error) {
+	if err := requireGovernanceProvider(cfg, checker); err != nil {
+		return nil, err
+	}
 	approver, err := buildApprover(cfg.Agent.Approver)
 	if err != nil {
 		return nil, err

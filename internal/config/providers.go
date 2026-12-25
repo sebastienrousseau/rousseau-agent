@@ -66,4 +66,10 @@ type ClaudeCLIConfig struct {
 	// you govern claude's tools by other means; the bridge cannot run
 	// alongside Bare (claude --bare skips hooks), so Bare requires it.
 	DisablePolicyHook bool `mapstructure:"disable_policy_hook"`
+	// AllowLicensedGovernance permits claudecli to run even when licensed
+	// enterprise governance (RBAC, OPA, MultiParty) is configured. By
+	// default regulated daemons with licensed governance require an API
+	// provider so the native in-process approver chain governs every call
+	// (D2 / P2.7).
+	AllowLicensedGovernance bool `mapstructure:"allow_licensed_governance"`
 }
