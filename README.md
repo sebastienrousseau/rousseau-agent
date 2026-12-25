@@ -25,6 +25,7 @@
   <a href="https://pkg.go.dev/github.com/sebastienrousseau/rousseau-agent"><img src="https://img.shields.io/badge/pkg.go.dev-reference-informational?style=for-the-badge&logo=go" alt="Go reference" /></a>
   <img src="https://img.shields.io/badge/Go-1.26-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go 1.26" />
   <a href="#license"><img src="https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue?style=for-the-badge" alt="License: Apache-2.0 OR MIT" /></a>
+  <a href="https://securityscorecards.dev/viewer/?uri=github.com/sebastienrousseau/rousseau-agent"><img src="https://img.shields.io/ossf-scorecard/github.com/sebastienrousseau/rousseau-agent?style=for-the-badge&label=OpenSSF%20Scorecard" alt="OpenSSF Scorecard" /></a>
   <a href="https://glama.ai/mcp/servers/sebastienrousseau/rousseau-agent"><img src="https://glama.ai/mcp/servers/sebastienrousseau/rousseau-agent/badges/score.svg" alt="Glama MCP server score" height="28" /></a>
 </p>
 
@@ -1104,10 +1105,41 @@ transparency log for cosign, and the Go module checksum database for
 
 ---
 
+## Stability Guarantees and Toolchain Policy
+
+- **Versioning:** Every release increments strictly by `+0.0.1`
+  (`v0.0.1` through `v0.0.999` before `v0.1.0`). Breaking changes are
+  marked explicitly with `BREAKING:` entries in [`CHANGELOG.md`](./CHANGELOG.md)
+  and carry at least one full release deprecation window recorded in
+  [`DEPRECATIONS.md`](./DEPRECATIONS.md).
+- **Public API surface:** Packages under `pkg/` follow the stability
+  contract in [`docs/compatibility.md`](./docs/compatibility.md) (checked
+  against `go list ./pkg/...` on every pull request by
+  `scripts/compat-doc.sh`).
+- **Minimum Go toolchain policy:** `go.mod` sets the minimum Go version
+  (**Go 1.26.0**; CI toolchain `1.26.12`). The floor rises only when a
+  security advisory or standard-library capability requires it, and
+  every bump is recorded in [`CHANGELOG.md`](./CHANGELOG.md).
+
+---
+
 ## Documentation
+
+Start at the [Operator Handbook](https://rousseau-agent.com),
+[`docs/README.md`](./docs/README.md) (full index),
+[`DEVELOPMENT.md`](./DEVELOPMENT.md),
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md), and
+[`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md).
 
 | Document | Covers |
 |---|---|
+| [`docs/README.md`](./docs/README.md) | Master documentation index (compliance first) |
+| [`DEVELOPMENT.md`](./DEVELOPMENT.md) | Toolchain setup, reproducing every CI gate locally, release workflow |
+| [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | Package boundaries, invariants, and ADRs (`docs/adr/`) |
+| [`docs/IMPLEMENTATION-PLAN.md`](./docs/IMPLEMENTATION-PLAN.md) | Living implementation plan and scored audit |
+| [`docs/VERIFYING.md`](./docs/VERIFYING.md) | SSH tag verification (`KEYS.asc`), cosign, SLSA L3 provenance |
+| [`docs/packaging.md`](./docs/packaging.md) | Maintainer packaging guide (`deb`, `rpm`, Homebrew, AUR, Nix) |
+| [`DEPRECATIONS.md`](./DEPRECATIONS.md) | Active deprecations and planned removal versions |
 | [`SECURITY.md`](./SECURITY.md) | Disclosure policy, response SLAs, trust model, in-scope and out-of-scope surfaces |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Commit conventions, pull-request guidelines, local test recipe |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Per-release notes; the version scheme increments by exactly `+0.0.1` and carries no semver meaning |
@@ -1122,9 +1154,7 @@ transparency log for cosign, and the Go module checksum database for
 | [`docs/memory-letta.md`](./docs/memory-letta.md) | Letta-style self-editing memory |
 | [`docs/plan-mode.md`](./docs/plan-mode.md) | Plan mode with checkpoints |
 | [`docs/progress-updates.md`](./docs/progress-updates.md) | Live progress and mid-flight interaction |
-| [`docs/ROADMAP.md`](./docs/ROADMAP.md) | Implementation plan |
-| [`docs/COMPETITORS.md`](./docs/COMPETITORS.md), [`docs/COMPETITORS_2026_07_12.md`](./docs/COMPETITORS_2026_07_12.md) | Landscape audit |
-| [`docs/WHY_NOT_TRUSTCLAW.md`](./docs/WHY_NOT_TRUSTCLAW.md), [`docs/WHY_NOT_OPENCLAW.md`](./docs/WHY_NOT_OPENCLAW.md), [`docs/WHY_NOT_ZEROCLAW.md`](./docs/WHY_NOT_ZEROCLAW.md) | Head-to-head comparisons |
+| [`docs/incidents/README.md`](./docs/incidents/README.md) | Public incident postmortems |
 | [`docs/demo/`](./docs/demo/README.md) | Onboarding walkthrough and recording script |
 
 ---
