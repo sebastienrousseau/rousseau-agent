@@ -18,10 +18,12 @@ ENGINE      ?= podman
 IMAGE_PREFIX ?= localhost
 QUADLET_DIR ?= $(HOME)/.config/containers/systemd
 SYSTEMD_USER_DIR ?= $(HOME)/.config/systemd/user
+LICENSE_PUBKEYS ?=
 LDFLAGS     := -s -w \
                -X 'github.com/sebastienrousseau/rousseau-agent/internal/cli.version=$(VERSION)' \
                -X 'github.com/sebastienrousseau/rousseau-agent/internal/cli.commit=$(COMMIT)' \
-               -X 'github.com/sebastienrousseau/rousseau-agent/internal/cli.buildDate=$(DATE)'
+               -X 'github.com/sebastienrousseau/rousseau-agent/internal/cli.buildDate=$(DATE)' \
+               -X 'github.com/sebastienrousseau/rousseau-agent/internal/license.RawKeys=$(LICENSE_PUBKEYS)'
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
