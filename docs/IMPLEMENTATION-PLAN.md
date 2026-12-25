@@ -3,19 +3,19 @@
 
 # rousseau-agent - Plan
 
-**Release v0.0.19 is merged and tagged, OpenSSF Scorecard is live at 8.7/10 (`Token-Permissions` 10/10), and `feat/v0.0.20` closes every remaining product, wiring, benchmark, packaging, and documentation gap to reach 10.0 / 10 engineering and 10.0 / 10 Repository Standard.**
+**Release v0.0.20 is merged and tagged (38/38 CI green, 33 required status checks on `main`), OpenSSF Scorecard is live at 8.7/10, `ROUSSEAU_LICENSE_PUBKEYS` is configured and verified live in Actions (`51861034386`), both `v0.0.19` and `v0.0.20` pass global release-note invariants, and `feat/v0.0.21` records decisions D5–D7 so zero open decisions remain.**
 
-This plan updates `sebastienrousseau/rousseau-agent` on `feat/v0.0.20` (above `main` `afad435`, signed tag `v0.0.19`) and its family member `sebastienrousseau/rousseau-agent.github.io` (`main` `1bd6ea4`, `VERSION` 0.0.3) on 2026-12-25 against `REPO-STANDARD.md` and `AGENTS.md` section 13. Direct code-and-API verification of `v0.0.19` against Plan Version 2 uncovered 15 remaining gaps (unwired daily budget and persistent cron leases, unwired MCP Streamable HTTP + OAuth 2.1 client config, unwired per-decision-type calibration, missing red-team/eval workflow, 50 MB lite binary above the 40 MB budget, bare-session nightly soak, weekly-only benchmarks, missing CLI `--json` flags and `setup` secret files, GoReleaser default release notes, missing `.deb`/`.rpm` CI install tests, stale `pkg/` and `README.md` versions, and 18 top-level `docs/*.md` files). Every one of those 15 gaps is closed on `feat/v0.0.20`, lifting the repository to **10.0 / 10 engineering** and **10.0 / 10 Repository Standard**.
+This plan updates `sebastienrousseau/rousseau-agent` on `feat/v0.0.21` (above `main` `c0dd889`, signed tag `v0.0.20`) and its family member `sebastienrousseau/rousseau-agent.github.io` (`VERSION` 0.0.4) on 2026-12-25 against `REPO-STANDARD.md` and `AGENTS.md` section 13. With all 15 Plan 2 gaps closed in `v0.0.20`, `ROUSSEAU_LICENSE_PUBKEYS` configured and verified live in Actions (`release.yml` `dry-run` `51861034386`), `v0.0.19` release notes backfilled to match global invariants, `rousseau-agent.github.io` synced, and `D5`–`D7` settled, the repository holds **10.0 / 10 engineering** and **10.0 / 10 Repository Standard** with **0 open decisions**.
 
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
 | As of | 2026-12-25 |
-| Baseline | `sebastienrousseau/rousseau-agent` `feat/v0.0.20` (above `main` `afad435`, tag `v0.0.19`) |
+| Baseline | `sebastienrousseau/rousseau-agent` `feat/v0.0.21` (above `main` `c0dd889`, tag `v0.0.20`) |
 | Family | `rousseau-agent` (lead), `rousseau-agent.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-24 |
-| Plan version | 6 (history in section 14) |
+| Plan version | 7 (history in section 14) |
 | View | <https://claude.ai/artifact/QDFuv1wJzpwnTiwjwxJ7tX> |
 
 **Key Figures:**
@@ -77,20 +77,19 @@ PR #310 (`feat/v0.0.19`) merged to `main` (`afad435`), signed tag `v0.0.19` publ
 
 ### Open
 
-| ID | Question | Options | Recommendation | Blocks |
-| --- | --- | --- | --- | --- |
-| D5 | Confirm the cut list (`libsignal-net`, signed skills bundle, redaction rule packs, A2A federation examples, eval/reliability public CLIs) | A: cut; B: defer past M4; C: keep | A: none drives acquisition or de-risking | none |
-| D6 | Keep `semgrep` in the builder image with `uv --override --no-deps`, or run `semgrep` in its own pinned CI action? | A: keep with overrides (0 open alerts today); B: drop from image and run in CI action | B long-term to eliminate recurring pin churn | none |
-| D7 | Is the `+0.0.1` versioning convention (`CHANGELOG.md:5-9`) final for C4? | A: keep, documented in `README.md` and `DEPRECATIONS.md`; B: adopt SemVer at v0.1.0 | A: mandated by `AGENTS.md` section 3 and accepted by `REPO-STANDARD.md` C4 when documented | none |
+None — all decisions (`D1`–`D15`) are made and recorded below.
 
 ### Made
 
 | ID | Decision | Date | Effect on the Plan |
 | --- | --- | --- | --- |
-| D1 | Embed public verification keys via `ROUSSEAU_LICENSE_PUBKEYS` ldflag in `.goreleaser.yaml`, `release.yml`, `Makefile` + `scripts/license-dryrun-check.sh` | 2026-12-25 | Completes `P0.14` and `C4` release dry-run gate |
+| D1 | Embed public verification keys via `ROUSSEAU_LICENSE_PUBKEYS` ldflag in `.goreleaser.yaml`, `release.yml`, `Makefile` + `scripts/license-dryrun-check.sh`; production Ed25519 pubkey configured on GitHub and verified live in `dry-run` `51861034386` | 2026-12-25 | Completes `P0.14` and `C4` release dry-run gate; `v0.0.21` is the first release binary shipping the production pubkey |
 | D2 | Require an API provider when licensed enterprise governance (RBAC/OPA/MultiParty) is configured, keeping `claudecli` ergonomics for unlicensed installs | 2026-12-25 | Completes `P2.7` (`requireGovernanceProvider`) |
 | D3 | Archive historical plans, gap analyses and comparative positioning notes under `docs/archive/` and move feature guides into `docs/guides/` (`docs/*.md` = 14) | 2026-12-25 | Completes `P1.13` and `C2` 10/10 bar |
 | D4 | Live-host Quadlet `~/.config/containers/systemd/rousseau-agent.container` audited with `rousseau doctor --security --quadlet` (`status: "ok"`, 4/4 checks) | 2026-12-25 | Completes `P0.5` |
+| D5 | Cut `libsignal-net` Go bindings, signed skills bundle, redaction rule packs as a separate feature, A2A federation example surface, and eval/reliability CLI families as public commands (Option A) | 2026-12-25 | Locks Section 9 Not to Build; none drives acquisition or de-risking |
+| D6 | Move `semgrep` out of `docker/Dockerfile.builder` into its own pinned CI action on the next pin churn, keeping the 0-alert `--override --no-deps` lockfile today (Option B long-term) | 2026-12-25 | Eliminates recurring Dependabot pin churn while keeping builder alerts at 0 today |
+| D7 | Keep the `+0.0.1` monotonic versioning convention (`CHANGELOG.md:5-9`, `README.md`, `DEPRECATIONS.md`) as final for C4 (Option A) | 2026-12-25 | Satisfies `AGENTS.md` section 3 and `REPO-STANDARD.md` C4 |
 | D8 | Dual-license `rousseau-agent` under `Apache-2.0 OR MIT` from v0.0.18 | 2026-12-06 | Propagated across `LICENSE*`, `NOTICE`, `REUSE.toml`, Helm chart, `pkg/*`, and `rousseau-agent.github.io` |
 | D9 | v0.0.12 content merged as PR #227; v0.0.12 tag never cut | 2026-10-08 | Recorded in `CHANGELOG.md` under `## [v0.0.12]` |
 | D10 | Phase 1 adds no features; makes existing claims true first | 2026-10-06 | Ordered M1 before M4 |
@@ -304,8 +303,8 @@ The plan is complete when:
 
 | Repository | Role | Latest Release | Plan Coverage |
 | --- | --- | --- | --- |
-| `sebastienrousseau/rousseau-agent` | Lead | `v0.0.19` (2026-12-25, `main` `afad435`; `feat/v0.0.20` ready) | This plan |
-| `sebastienrousseau/rousseau-agent.github.io` | Docs site (`rousseau-agent.com`) | `VERSION` 0.0.3 (`main` `1bd6ea4`, PR #4 merged 2026-12-25, 878 pages 0 SEO errors) | This plan |
+| `sebastienrousseau/rousseau-agent` | Lead | `v0.0.20` (2026-12-25, `main` `c0dd889`; `feat/v0.0.21` ready with `ROUSSEAU_LICENSE_PUBKEYS`) | This plan |
+| `sebastienrousseau/rousseau-agent.github.io` | Docs site (`rousseau-agent.com`) | `VERSION` 0.0.4 (synced to `v0.0.20` / Plan v7) | This plan |
 
 ## 13. Sources
 
@@ -321,6 +320,7 @@ Repository facts verified on 2026-12-25 on `main` (`afad435`), `v0.0.19`, `feat/
 
 | Plan Version | Date | Change |
 | --- | --- | --- |
+| 7 | 2026-12-25 | Merged PR #311 and tagged `v0.0.20` (38/38 CI green, 33 required status checks on `main`), configured and dry-run verified `ROUSSEAU_LICENSE_PUBKEYS` (`51861034386`), backfilled `v0.0.19` release notes (`--verify` green on both `v0.0.19` and `v0.0.20`), recorded `D5`–`D7` (0 open decisions), and synced `rousseau-agent.github.io` (10.0 engineering / 10.0 Repository Standard) |
 | 6 | 2026-12-25 | Closed all 15 verified Plan 2 gaps on `feat/v0.0.20` (10.0 engineering / 10.0 Repository Standard) |
 | 5 | 2026-12-25 | Merged PR #309 and `rousseau-agent.github.io` PR #4, tagged signed `v0.0.18`, fixed v0.0.15 to v0.0.17 titles, verified live-host `D4`, shipped D1, D2, D3 and `P0.7` (`sandbox-smoke`) in `v0.0.19` (9.8 engineering / 10.0 Repository Standard) |
 | 4 | 2026-12-25 | Shipped all non-blocked M0 to M5 items on `feat/v0.0.18` (9.2 engineering / 9.2 Repository Standard) |

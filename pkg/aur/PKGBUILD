@@ -3,7 +3,7 @@
 # Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 
 pkgname=rousseau-agent
-pkgver=0.0.20
+pkgver=0.0.21
 pkgrel=1
 pkgdesc="Self-hosted governed AI agent daemon for regulated environments"
 arch=('x86_64' 'aarch64')
