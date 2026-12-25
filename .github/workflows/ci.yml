@@ -200,11 +200,56 @@ jobs:
           cache: true
       - run: bash scripts/api-compat-check.sh
 
+  sandbox-smoke:
+    name: sandbox-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.26.12'
+          cache: true
+      - name: Install gVisor runsc (verified SHA-512)
+        run: |
+          set -euo pipefail
+          URL="https://storage.googleapis.com/gvisor/releases/release/20250611.0/x86_64"
+          curl -fsSL "${URL}/runsc" -o /tmp/runsc
+          curl -fsSL "${URL}/runsc.sha512" -o /tmp/runsc.sha512
+          (cd /tmp && sha512sum -c runsc.sha512)
+          sudo install -m 0755 /tmp/runsc /usr/local/bin/runsc
+          runsc --version
+      - name: Build and install nsjail 3.4
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq autoconf bison flex g++ gcc git libnl-route-3-dev libprotobuf-dev libtool make pkg-config protobuf-compiler
+          git clone --depth 1 --branch 3.4 https://github.com/google/nsjail.git /tmp/nsjail
+          sed -i 's/-Werror//' /tmp/nsjail/Makefile
+          make -C /tmp/nsjail -j"$(nproc)"
+          sudo install -m 0755 /tmp/nsjail/nsjail /usr/local/bin/nsjail
+          nsjail --help | head -n 2
+      - name: Run real nsjail and gVisor sandbox smoke tests
+        run: |
+          set -euo pipefail
+          # Ubuntu 24.04 runners restrict unprivileged user namespaces by default.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          unshare --user --map-root-user go test -v -count=1 -run '^TestSmoke_NSJail' ./internal/tools/sandbox/... | tee /tmp/nsjail-smoke.log
+          if grep -q -- '--- SKIP:' /tmp/nsjail-smoke.log; then
+            echo "::error::nsjail smoke test skipped unexpectedly"
+            exit 1
+          fi
+          go test -v -count=1 -run '^TestSmoke_GVisor' ./internal/tools/sandbox/... | tee /tmp/gvisor-smoke.log
+          if grep -q -- '--- SKIP:' /tmp/gvisor-smoke.log; then
+            echo "::error::gVisor smoke test skipped unexpectedly"
+            exit 1
+          fi
+
   build:
     name: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [vet, lint, complexity, filesize, examples, api-break, test-linux, test-macos]
+    needs: [vet, lint, complexity, filesize, examples, api-break, sandbox-smoke, test-linux, test-macos]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7

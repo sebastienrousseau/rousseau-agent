@@ -8,7 +8,7 @@ maintainer, contributor, and prospective enterprise buyer can point
 at a single page that answers "what does the license unlock, and
 what stays free?"
 
-Companion to [`docs/ROADMAP.md`](ROADMAP.md) (what we're building
+Companion to [`docs/IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md) (what we're building
 and when) and [`README.md`](../README.md) (how to use it).
 
 ---
@@ -32,9 +32,12 @@ delivered as an offline license key inside the same static binary.**
   file) set.
 - **Zero telemetry, no license server, no phone home.** Verification
   is Ed25519-signature-check against public keys embedded in the
-  binary at build time. An airgapped datacentre can activate an
-  enterprise licence the same way it would activate any other
-  offline product: paste the key.
+  binary at build time via `-ldflags "-X github.com/sebastienrousseau/rousseau-agent/internal/license.RawKeys=<b64>[,<b64>]"`.
+  GitHub Releases inject the repository variable `ROUSSEAU_LICENSE_PUBKEYS`
+  automatically (decision D1), and private enterprise builds can pass
+  `make build LICENSE_PUBKEYS=<b64>`. An airgapped datacentre can
+  activate an enterprise licence the same way it would activate any
+  other offline product: paste the key and verify with `rousseau doctor --json`.
 - An expired or invalid license fails *closed* — the daemon boots,
   enterprise features stay off, `rousseau doctor` prints why.
 

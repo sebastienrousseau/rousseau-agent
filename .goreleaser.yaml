@@ -48,6 +48,7 @@ builds:
       - -X github.com/sebastienrousseau/rousseau-agent/internal/cli.version={{.Version}}
       - -X github.com/sebastienrousseau/rousseau-agent/internal/cli.commit={{.Commit}}
       - -X github.com/sebastienrousseau/rousseau-agent/internal/cli.buildDate={{.Date}}
+      - -X github.com/sebastienrousseau/rousseau-agent/internal/license.RawKeys={{ if index .Env "ROUSSEAU_LICENSE_PUBKEYS" }}{{ .Env.ROUSSEAU_LICENSE_PUBKEYS }}{{ end }}
 
   # `rousseau-lite` — same source built with -tags no_whatsmeow.
   # ~14% smaller binary for operators who don't need WhatsApp.
@@ -75,6 +76,7 @@ builds:
       - -X github.com/sebastienrousseau/rousseau-agent/internal/cli.version={{.Version}}-lite
       - -X github.com/sebastienrousseau/rousseau-agent/internal/cli.commit={{.Commit}}
       - -X github.com/sebastienrousseau/rousseau-agent/internal/cli.buildDate={{.Date}}
+      - -X github.com/sebastienrousseau/rousseau-agent/internal/license.RawKeys={{ if index .Env "ROUSSEAU_LICENSE_PUBKEYS" }}{{ .Env.ROUSSEAU_LICENSE_PUBKEYS }}{{ end }}
 
 archives:
   - id: default

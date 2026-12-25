@@ -220,9 +220,9 @@ citing this doc:
 
 - [COMMERCIAL.md](./COMMERCIAL.md) — the business model that
   serves these personas.
-- [COMPETITORS.md](./COMPETITORS.md) — who each persona is
+- [archive/COMPETITORS.md](./archive/COMPETITORS.md) — who each persona is
   currently choosing between.
-- [ROADMAP.md](./ROADMAP.md) — the delivery plan that closes the
+- [IMPLEMENTATION-PLAN.md](./IMPLEMENTATION-PLAN.md) — the delivery plan that closes the
   gaps called out above.
 - [LICENSE-RATIONALE.md](./LICENSE-RATIONALE.md) — the project's
   licence and its history.
