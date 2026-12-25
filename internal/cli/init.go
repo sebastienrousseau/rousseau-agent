@@ -15,8 +15,9 @@ import (
 func newInitCmd(opts *Options) *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
-		Use:   "init",
-		Short: "Interactive first-run setup (writes ~/.config/rousseau/config.yaml)",
+		Use:        "init",
+		Deprecated: "use 'rousseau setup' instead (kept as an alias for one release; see DEPRECATIONS.md)",
+		Short:      "Interactive first-run setup (deprecated alias for 'rousseau setup')",
 		Long: "Runs a short set of prompts, checks your environment, and\n" +
 			"writes a starter config to $XDG_CONFIG_HOME/rousseau/config.yaml.\n" +
 			"Existing configs are preserved unless --force is passed.",

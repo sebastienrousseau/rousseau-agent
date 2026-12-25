@@ -58,7 +58,7 @@ func TestRunPrintsHelp(t *testing.T) {
 	stdout, stderr := capture(t, func() { code = run() })
 
 	assert.Equal(t, 0, code)
-	assert.Contains(t, stdout, "rousseau is a coding assistant")
+	assert.Contains(t, stdout, "rousseau is a self-hosted AI agent daemon for regulated environments.")
 	assert.Contains(t, stdout, "Available Commands:")
 	assert.Empty(t, stderr)
 }

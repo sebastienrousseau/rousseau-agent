@@ -260,138 +260,90 @@ func (r *Router) emitAuthAudit(ctx context.Context, verb, actor, from, result st
 func (r *Router) Handle(ctx context.Context, msg IncomingMessage) (string, error) {
 	// Canonicalise single-letter shortcuts (/c → /clear, /s →
 	// /sessions, …) up-front so every downstream dispatch site
-	// switches on the canonical form. Keeps the alias table in
-	// one place instead of duplicating in every case.
+	// switches on the canonical form.
 	msg.Body = canonicalCommand(msg.Body)
 
-	// Chat-command interception runs BEFORE the allowlist check so
-	// /login can bootstrap a new sender via SSO without the operator
-	// having to pre-approve their number. Other commands
-	// (/whoami, /link, /unlink) still gate on allow — the identity
-	// commands assume you're already inside.
+	// /login runs before the allowlist check so SSO can bootstrap a sender.
 	if r.ssoDir != nil {
 		if reply, matched := r.handleSSOCommand(ctx, msg); matched {
 			return reply, nil
 		}
 	}
 
-	// Group conversations are ignored unless the operator opted in:
-	// every member reads the reply.
 	if IsGroup(msg) && !r.groups {
 		r.logger.Debug("transport.group_ignored", slog.String("from", msg.From))
 		return "", nil
 	}
-	who := ConversationKey(msg)
-
 	if !r.allowed(ctx, msg.From) {
 		r.logger.Warn("transport.rejected", slog.String("from", msg.From))
 		return "", nil
 	}
 
-	// Stash the SSO identity (if any) in ctx so downstream
-	// approvers / audit sinks can read it. Independent of the
-	// allowlist path — the identity attaches even when a static
-	// allowlist did the auth. Lookup filters expired bindings, so
-	// we can trust the returned Identity.
-	//
-	// Runs BEFORE the approval-command intercept so /approve
-	// and /deny land with the voter's identity already in ctx.
-	if r.ssoStore != nil {
-		if id, ok, err := r.ssoStore.Lookup(ctx, r.transport, msg.From); err == nil && ok {
-			ctx = sso.WithIdentity(ctx, id)
-		}
-	}
+	ctx = r.attachSSOIdentity(ctx, msg.From)
+	who := ConversationKey(msg)
 
-	// /approve <token> / /deny <token> — multi-party approval
-	// votes. Runs after the SSO lookup so the voter's identity
-	// is available; the handler enforces that anonymous votes
-	// are rejected.
-	if r.approvals != nil {
-		if reply, matched := r.handleApprovalCommand(ctx, msg); matched {
-			return reply, nil
-		}
-	}
-
-	// /version is unconditionally synchronous — no identity, no
-	// storage, no LLM. Handled here BEFORE the identity gate so it
-	// works even in deployments that never wired an Identity
-	// resolver (which is the daemon's current default). Without
-	// this, an operator sending /version watches the message fall
-	// through to the LLM and gets a fabricated "Unknown command"
-	// reply, defeating the whole point of the verb.
-	if strings.TrimSpace(msg.Body) == "/version" {
-		return r.cmdVersion(), nil
-	}
-
-	// /help is the operator's discovery surface — one place that
-	// enumerates every synchronous verb so a new user doesn't
-	// have to read source to learn the CLI. Handled here above
-	// the identity gate for the same reason /version is: no
-	// dependencies, always available.
-	if strings.TrimSpace(msg.Body) == "/help" {
-		return cmdHelp(), nil
-	}
-
-	// /clear starts a fresh session for this sender. The current
-	// session stays in the DB (so `rousseau session show <id>`
-	// still works) but the jidMap now points at a new empty
-	// session — every subsequent inbound builds context from
-	// scratch. Same "runs above the identity gate" reason as
-	// /version: /clear needs the jidMap + session store, both
-	// of which the router always holds.
-	//
-	// Mid-turn safety: a running turn holds `sess *agent.Session`
-	// captured at Handle time. Its later Save writes back to the
-	// OLD session ID — untouched by /clear. The fresh session
-	// only affects future inbound, which is the operator-visible
-	// intent.
-	if strings.TrimSpace(msg.Body) == "/clear" {
-		reply, err := r.cmdClear(ctx, who)
-		if err != nil {
-			return "", fmt.Errorf("router: clear: %w", err)
-		}
-		return reply, nil
-	}
-
-	// Session-lifecycle verbs. All keyed on the conversation key so
-	// they operate on the sender's own sessions only — a listing /
-	// rename / resume / delete from Alice can never touch Bob's data,
-	// and a group's sessions stay apart from Alice's DM sessions.
-	// Same "runs above the identity gate" reasoning as /clear.
-	if reply, matched, err := r.handleSessionVerb(ctx, who, msg.Body); matched {
+	if reply, matched, err := r.handleBuiltinCommand(ctx, who, msg); matched {
 		return reply, err
 	}
+	return r.executeTurn(ctx, who, msg)
+}
 
-	// Chat-command interception: /whoami, /link, /unlink handled
-	// before the LLM sees the message so they run instantly + free.
-	// Only fires when an Identity resolver is configured — the
-	// commands are meaningless without it.
-	if r.identity != nil {
-		if reply, matched := r.handleIdentityCommand(ctx, msg); matched {
-			return reply, nil
+func (r *Router) attachSSOIdentity(ctx context.Context, from string) context.Context {
+	if r.ssoStore == nil {
+		return ctx
+	}
+	if id, ok, err := r.ssoStore.Lookup(ctx, r.transport, from); err == nil && ok {
+		return sso.WithIdentity(ctx, id)
+	}
+	return ctx
+}
+
+// handleBuiltinCommand dispatches synchronous slash verbs (/approve,
+// /deny, /version, /help, /clear, session verbs, and identity verbs).
+func (r *Router) handleBuiltinCommand(ctx context.Context, who string, msg IncomingMessage) (string, bool, error) {
+	if r.approvals != nil {
+		if reply, matched := r.handleApprovalCommand(ctx, msg); matched {
+			return reply, true, nil
 		}
 	}
+	switch strings.TrimSpace(msg.Body) {
+	case "/version":
+		return r.cmdVersion(), true, nil
+	case "/help":
+		return cmdHelp(), true, nil
+	case "/clear":
+		reply, err := r.cmdClear(ctx, who)
+		if err != nil {
+			return "", true, fmt.Errorf("router: clear: %w", err)
+		}
+		return reply, true, nil
+	}
+	if reply, matched, err := r.handleSessionVerb(ctx, who, msg.Body); matched {
+		return reply, true, err
+	}
+	if r.identity != nil {
+		if reply, matched := r.handleIdentityCommand(ctx, msg); matched {
+			return reply, true, nil
+		}
+	}
+	return "", false, nil
+}
 
+// executeTurn loads or rotates the sender's session, appends the user
+// message, journals DM turns, runs the agent turn, and persists state.
+func (r *Router) executeTurn(ctx context.Context, who string, msg IncomingMessage) (string, error) {
 	sess, rotatedFrom, err := r.turnSessionFor(ctx, who)
 	if err != nil {
 		return "", fmt.Errorf("router: session: %w", err)
 	}
-
 	if userMsg, ok := buildUserMessage(msg, r.transport); ok {
 		sess.Append(userMsg)
-		// Persist the sender's message before the turn runs: a turn
-		// cut off by a crash, timeout or restart must not lose it.
 		r.saveSession(ctx, sess)
 	}
-	// The journal resumes a cut-off turn by replying to the sender
-	// directly, which is wrong for a group turn: those are not
-	// journalled.
 	if who == msg.From {
 		defer r.journalTurn(ctx, msg.From, msg.Body)()
 	}
 	final, err := r.runTurn(ctx, sess)
-	// Save on failure too: tool calls that already ran are side
-	// effects the next turn's model must see in the history.
 	r.saveSession(ctx, sess)
 	if err != nil {
 		return "", fmt.Errorf("router: turn: %w", err)

@@ -27,33 +27,20 @@ type diagResult struct {
 }
 
 func newDoctorCmd(opts *Options) *cobra.Command {
-	var asJSON bool
+	var asJSON, security bool
+	var quadlet string
 	cmd := &cobra.Command{
 		Use:   "doctor",
 		Short: "Diagnose the local rousseau installation",
-		Long: "Print a report of every runtime dependency, config choice, and\n" +
-			"state location the daemon relies on. Use this before opening a\n" +
-			"bug report or when the WhatsApp bridge does not respond.\n" +
-			"--json emits {status, checks:[{name,status,detail}]} for\n" +
-			"procurement evidence and monitoring; exit 1 on any failed check.",
-		Args: cobra.NoArgs,
+		Long:  "Print a report of runtime dependencies, config, state, and (--security) deployment posture.",
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			w := cmd.OutOrStdout()
-			results := runChecks(cmd.Context(), opts.Config, license.Load(license.Source{}, nil))
-			if asJSON {
-				if err := renderJSON(w, results); err != nil {
-					return err
-				}
-			} else {
-				renderReport(w, results)
-			}
-			if failed := failedChecks(results); len(failed) > 0 {
-				return fmt.Errorf("%d check(s) failed: %s", len(failed), strings.Join(failed, ", "))
-			}
-			return nil
+			return runDoctorCmd(cmd, opts, asJSON, security, quadlet)
 		},
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false, "emit the report as JSON")
+	cmd.Flags().BoolVar(&security, "security", false, "audit security posture (config and optional --quadlet)")
+	cmd.Flags().StringVar(&quadlet, "quadlet", "", "path to a Podman Quadlet .container unit to audit with --security")
 	return cmd
 }
 
