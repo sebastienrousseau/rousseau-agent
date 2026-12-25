@@ -18,7 +18,9 @@ func (s stubChecker) IsEnabled(f license.Feature) bool {
 	return s.gov && f == license.FeatureGovernanceAdvanced
 }
 
-func (stubChecker) Info() license.Info { return license.Info{Valid: true, Tier: license.TierEnterprise} }
+func (stubChecker) Info() license.Info {
+	return license.Info{Valid: true, Tier: license.TierEnterprise}
+}
 func (stubChecker) Tier() license.Tier { return license.TierEnterprise }
 
 func TestRequireGovernanceProvider(t *testing.T) {
