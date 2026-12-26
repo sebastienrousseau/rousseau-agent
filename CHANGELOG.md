@@ -15,6 +15,20 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+## [v0.0.21]
+
+- **Licensing (D1 / P0.14):** First release built with the production
+  `ROUSSEAU_LICENSE_PUBKEYS` Ed25519 verification key embedded via
+  GitHub Actions repository variables (verified live in `release.yml`
+  `dry-run` `51861034386`).
+- **Governance & Plan Closeout (D5–D7):** Recorded maintainer decisions
+  `D5` (cut list), `D6` (`semgrep` CI action migration on next pin
+  churn), and `D7` (`+0.0.1` monotonic versioning) in
+  `docs/IMPLEMENTATION-PLAN.md` (Plan v7, 0 open decisions); backfilled
+  `v0.0.19` release notes so both recent releases pass global invariants;
+  synced `rousseau-agent.github.io`, Helm chart `appVersion`, and
+  `pkg/{brew,aur,nix}` to `v0.0.21`.
+
 ## [v0.0.20]
 
 - **Cost Budget & Cron Persistence (P2.4):** Wired `agent.budget.per_sender_usd_per_day`
