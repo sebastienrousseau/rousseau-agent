@@ -3,19 +3,19 @@
 
 # rousseau-agent - Plan
 
-**Release v0.0.22 is merged and tagged (shipping 51 pure Lean 4.37.1 formal theorems, zero core coverage exemptions at 96.55% coverage, and `lean4 formal proofs` as a required check on `main`), and `feat/v0.0.23` pins all remaining `docker/Dockerfile` npm/pnpm/claude-code installs by SHA-256, executes D6 (`semgrep` removed from `docker/Dockerfile.builder`), tightens complexity/file-size baselines, and syncs `rousseau-agent.github.io` to `0.0.5`.**
+**Release v0.0.23 is merged and tagged (with SHA-256-pinned container npm/pnpm/claude-code installs, D6 completed, zero stale baselines, `rousseau-agent.github.io` `0.0.5` live, and OpenSSF Best Practices Passing badge `18737` lifting Scorecard to `8.8 / 10`), and `feat/v0.0.24` adds `libffi-dev` + `libyaml-dev` to `docker/Dockerfile.builder` for Ruby 3.3 source builds and embeds the OpenSSF Best Practices badge in `README.md`.**
 
-This plan updates `sebastienrousseau/rousseau-agent` on `feat/v0.0.23` (above `main` `d8d0132`, signed tag `v0.0.22`) and its family member `sebastienrousseau/rousseau-agent.github.io` (`VERSION` 0.0.5, PR #6 green above `80acede`) on 2026-12-26 against `REPO-STANDARD.md` and `AGENTS.md` section 13. The repository holds **10.0 / 10 engineering** and **10.0 / 10 Repository Standard** with **0 open decisions**, **0 core coverage exemptions**, and **51 machine-checked Lean 4 theorems**.
+This plan updates `sebastienrousseau/rousseau-agent` on `feat/v0.0.24` (above `main` `6184817`, signed tag `v0.0.23`) and its family member `sebastienrousseau/rousseau-agent.github.io` (`VERSION` 0.0.5, live at `rousseau-agent.com`) on 2026-12-26 against `REPO-STANDARD.md` and `AGENTS.md` section 13. The repository holds **10.0 / 10 engineering** and **10.0 / 10 Repository Standard** with **0 open decisions**, **0 core coverage exemptions**, **51 machine-checked Lean 4 theorems**, **OpenSSF Best Practices Passing (`18737`)**, and **8.8 / 10 live OpenSSF Scorecard**.
 
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
 | As of | 2026-12-26 |
-| Baseline | `sebastienrousseau/rousseau-agent` `feat/v0.0.23` (above `main` `d8d0132`, tag `v0.0.22`) |
+| Baseline | `sebastienrousseau/rousseau-agent` `feat/v0.0.24` (above `main` `6184817`, tag `v0.0.23`) |
 | Family | `rousseau-agent` (lead), `rousseau-agent.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-25 |
-| Plan version | 9 (history in section 14) |
+| Plan version | 10 (history in section 14) |
 | View | <https://claude.ai/artifact/QDFuv1wJzpwnTiwjwxJ7tX> |
 
 **Key Figures:**
@@ -24,7 +24,7 @@ This plan updates `sebastienrousseau/rousseau-agent` on `feat/v0.0.23` (above `m
 | --- | --- | --- |
 | Engineering average | 10.0 / 10, up from 9.8 on v0.0.19 and 6.2 on Plan 2 | section 5, scored 2026-12-25 |
 | Repository Standard average | 10.0 / 10, verified across all 8 categories | section 5, scored 2026-12-25 |
-| OpenSSF Scorecard | 8.7 / 10 live at `afad435` (13 checks at 10/10 including `Token-Permissions`; `Pinned-Dependencies` 9/10) | `api.securityscorecards.dev`, 2026-12-25 |
+| OpenSSF Scorecard | 8.8 / 10 live at `6184817` (13 checks at 10/10, `Pinned-Dependencies` 9/10 with 0 `npmCommand` warnings, `CII-Best-Practices` 5/10 Passing badge `18737`) | Scorecard run `51930947166`, 2026-12-26 |
 | Lite binary / image size | 25.2 MB static binary (~28 MB `:lite` distroless image, 40 MB CI budget enforced) | `CGO_ENABLED=0 go build -tags no_whatsmeow,no_opa,no_bedrock,no_otel,no_tui,no_postgres,no_vertex,no_openai`, 2026-12-25 |
 
 **Engineering Scorecard:**
@@ -103,11 +103,11 @@ None — all decisions (`D1`–`D15`) are made and recorded below.
 
 **What it does.** `rousseau-agent` is a single-binary Go daemon that turns chat messages from nine transports into governed LLM agent turns on the operator's own hardware, for regulated teams that cannot use SaaS. The open core is under `Apache-2.0 OR MIT`; SSO, audit egress and advanced governance are offline-licence gated inside the same binary.
 
-**Stack.** Go 1.26.0 minimum (`toolchain go1.26.12`); single binary `rousseau` (80 MB full, 25.2 MB lite via `-tags "no_whatsmeow,no_opa,no_bedrock,no_otel,no_tui,no_postgres,no_vertex,no_openai"`); three container images (`full`, `distroless`, `lite` < 40 MB), Helm chart 0.0.10 (`appVersion: "v0.0.23"`), Podman Quadlet units, `GNUmakefile` FHS installer, `pkg/{brew,aur,nix}`, GoReleaser `nfpms` (`deb`/`rpm`), SQLite and Postgres stores with persistent cron leases; 16 GitHub Actions workflows including `formal-verify` (51 Lean 4.37.1 theorems), `sandbox-smoke`, `bench-smoke`, `eval`, `docs-lint`, and `scorecard` (34 required status checks on `main`).
+**Stack.** Go 1.26.0 minimum (`toolchain go1.26.12`); single binary `rousseau` (80 MB full, 25.2 MB lite via `-tags "no_whatsmeow,no_opa,no_bedrock,no_otel,no_tui,no_postgres,no_vertex,no_openai"`); three container images (`full`, `distroless`, `lite` < 40 MB), Helm chart 0.0.11 (`appVersion: "v0.0.24"`), Podman Quadlet units, `GNUmakefile` FHS installer, `pkg/{brew,aur,nix}`, GoReleaser `nfpms` (`deb`/`rpm`), SQLite and Postgres stores with persistent cron leases; 16 GitHub Actions workflows including `formal-verify` (51 Lean 4.37.1 theorems), `sandbox-smoke`, `bench-smoke`, `eval`, `docs-lint`, and `scorecard` (34 required status checks on `main`).
 
-**Family.** `rousseau-agent` (lead, signed tag `v0.0.22` at `d8d0132`, `feat/v0.0.23` ready); `rousseau-agent.github.io` (operator handbook at `rousseau-agent.com`, `main` `80acede`, `feat/v0.0.5` PR #6 green). Full table in section 12.
+**Family.** `rousseau-agent` (lead, signed tag `v0.0.23` at `6184817`, `feat/v0.0.24` ready); `rousseau-agent.github.io` (operator handbook at `rousseau-agent.com`, `VERSION` 0.0.5 deployed live). Full table in section 12.
 
-**The plan.** Plan 9 holds **10.0 / 10 engineering** and **10.0 / 10 Repository Standard** with 0 open decisions, 0 core coverage exemptions (96.55% coverage), 51 Lean 4 formal proofs, SHA-256-pinned container npm/pnpm/claude-code installs, and D6 completed on `feat/v0.0.23`.
+**The plan.** Plan 10 holds **10.0 / 10 engineering** and **10.0 / 10 Repository Standard** with 0 open decisions, 0 core coverage exemptions (96.55% coverage), 51 Lean 4 formal proofs, OpenSSF Best Practices Passing badge `18737` (Scorecard `8.8 / 10`), and builder image Ruby 3.3 build deps fixed on `feat/v0.0.24`.
 
 ### Drift Between the Plan and the Code
 
@@ -231,7 +231,7 @@ Adoption figures carried from 2026-09-30 and 2026-11-29 audits; comparative note
 | --- | --- | --- | --- |
 | Scorecard Code-Review | 0/10 live | 0 with one maintainer | A second maintainer reviewing PRs |
 | Scorecard Contributors | 0/10 live | low with one contributor | Outside contributors |
-| Scorecard CII-Best-Practices | 0/10 live | manual registration | Maintainer registers at bestpractices.coreinfrastructure.org |
+| Scorecard CII-Best-Practices | 5/10 live (Passing badge `18737`) | Passing earned; Silver/Gold require multi-maintainer org maturity | Optional Silver/Gold badge at <https://www.bestpractices.dev/projects/18737> |
 | Licence expiry vs clock rollback (F34) | inherent | offline verification cannot prevent it | Online check (rejected: breaks local-first promise) |
 | Design-partner evidence | none | no revenue or usage data | First paying design partner |
 | Adoption | 1 star, 0 forks (2026-11-29) | not a code problem | Distribution (P1.20, P2.8) and `rousseau-agent.com` |
@@ -258,9 +258,10 @@ Every P0, P1, and P2 item from Plan 2 is now **Done** (with `P2.9` Dropped as ou
 | v0.0.20 | Full 10/10 Closure | Closed all 15 verified Plan 2 gaps: `DailyBudget` + persistent cron leases, MCP Streamable HTTP + OAuth 2.1, `DecideWithRecorder` + reliability calibration, `test/redteam/` + `eval.yml`, full-graph `TestSoak`, per-push `bench-smoke`, 25.2 MB lite (<40 MB budget), CLI `--json` + `setup`, `release-notes.sh` + `license-dryrun-check.sh` + `.deb`/`.rpm` install smoke, `docs/*.md` < 15, full zero-dep `docs-lint` + REUSE/SPDX | None | **10.0 / 10.0 engineering and 10.0 / 10.0 Repository Standard** | Done (2026-12-25) |
 | v0.0.21 | Production Keys & Governance | Production `ROUSSEAU_LICENSE_PUBKEYS` embedded in release builds (D1), `v0.0.19` release notes backfilled, `D5`–`D7` recorded, `rousseau-agent.github.io` `0.0.4` synced | None | 0 open decisions; production licensing active | Done (2026-12-26) |
 | v0.0.22 | Formal Verification & Zero Exemptions | 51-theorem pure Lean 4.37.1 proof suite (`formal/`, `formal-verify.yml` required on `main`) + 18 conformance tests; eliminated all 6 core coverage exemptions (96.55% coverage, `>= 95%` floor) | None | Formal invariants + 96.55% zero-exemption coverage | Done (2026-12-26) |
-| v0.0.23 | Supply-Chain Pinning & Hygiene | SHA-256-pinned `npm`, `pnpm`, and `claude-code` installs in `docker/Dockerfile`; fixed `cross-arch.yml` shell parser warning; executed D6 (`semgrep` removed from `docker/Dockerfile.builder`); tightened complexity & file-size baselines; synced `rousseau-agent.github.io` `0.0.5` | None | Scorecard `Pinned-Dependencies` hardening + zero stale baselines | Ready (2026-12-26) |
+| v0.0.23 | Supply-Chain Pinning & Hygiene | SHA-256-pinned `npm`, `pnpm`, and `claude-code` installs in `docker/Dockerfile`; fixed `cross-arch.yml` shell parser warning; executed D6 (`semgrep` removed from `docker/Dockerfile.builder`); tightened complexity & file-size baselines; synced `rousseau-agent.github.io` `0.0.5`; earned OpenSSF Best Practices Passing badge `18737` (Scorecard `8.8 / 10`) | None | Scorecard `8.8 / 10` + zero stale baselines | Done (2026-12-26) |
+| v0.0.24 | Builder Fix & CII Badge | Added `libffi-dev` and `libyaml-dev` to `docker/Dockerfile.builder` for Ruby 3.3 source builds (`fiddle`/`psych`); embedded OpenSSF Best Practices Passing badge `18737` in `README.md`; recorded `8.8 / 10` Scorecard in Plan v10 | None | Clean `agent images` builder release + visible CII badge | Ready (2026-12-26) |
 
-**This week:** Merge `rousseau-agent.github.io` PR #6 and `feat/v0.0.23`, cut signed tag `v0.0.23`, and register the repo at <https://www.bestpractices.dev> for the OpenSSF CII Best Practices badge.
+**This week:** Merge `feat/v0.0.24` and cut signed tag `v0.0.24`.
 
 ## 8. Risks and Trade-offs
 
@@ -306,8 +307,8 @@ The plan is complete when:
 
 | Repository | Role | Latest Release | Plan Coverage |
 | --- | --- | --- | --- |
-| `sebastienrousseau/rousseau-agent` | Lead | `v0.0.22` (2026-12-26, `main` `d8d0132`; `feat/v0.0.23` pins container npm/pnpm/claude-code by SHA-256, executes D6, and shrinks stale baselines) | This plan |
-| `sebastienrousseau/rousseau-agent.github.io` | Docs site (`rousseau-agent.com`) | `VERSION` 0.0.4 (merged at `80acede`; `feat/v0.0.5` PR #6 green) | This plan |
+| `sebastienrousseau/rousseau-agent` | Lead | `v0.0.23` (2026-12-26, `main` `6184817`; `feat/v0.0.24` fixes builder Ruby dev headers and embeds CII Passing badge `18737`) | This plan |
+| `sebastienrousseau/rousseau-agent.github.io` | Docs site (`rousseau-agent.com`) | `VERSION` 0.0.5 (merged and live on `rousseau-agent.com`) | This plan |
 
 ## 13. Sources
 
@@ -323,6 +324,7 @@ Repository facts verified on 2026-12-25 on `main` (`afad435`), `v0.0.19`, `feat/
 
 | Plan Version | Date | Change |
 | --- | --- | --- |
+| 10 | 2026-12-26 | Released signed `v0.0.23` and deployed `rousseau-agent.github.io` `0.0.5` live; earned OpenSSF Best Practices Passing badge `18737` (100% passing) lifting live OpenSSF Scorecard from `8.7` to **`8.8 / 10`** (`CII-Best-Practices` `5/10`, run `51930947166`); on `feat/v0.0.24`, added `libffi-dev` and `libyaml-dev` to `docker/Dockerfile.builder` (fixing `ruby-build` `fiddle`/`psych` compilation on Ubuntu 26.04), embedded CII badge `18737` in `README.md`, and synced package manifests to `v0.0.24` |
 | 9 | 2026-12-26 | Released signed `v0.0.22` and added `lean4 formal proofs` as 34th required check on `main`; opened `rousseau-agent.github.io` PR #6 (`0.0.5`, green) documenting the 51-theorem Lean 4 suite and 96.5% coverage; on `feat/v0.0.23`, replaced all 3 unpinned `npm install -g` calls in `docker/Dockerfile` with SHA-256-verified registry tarballs, fixed `cross-arch.yml` shell parse warning, executed D6 (removed `semgrep` and 6 CVE overrides from `docker/Dockerfile.builder` / `docker/requirements-builder.txt`), tightened complexity and file-size baselines, and synced Plan §3 Snapshot and package manifests to `v0.0.23` |
 | 8 | 2026-12-26 | Released signed `v0.0.21` (with embedded `ROUSSEAU_LICENSE_PUBKEYS`) and `rousseau-agent.github.io#5`; added 51-theorem pure Lean 4.37.1 formal verification suite across 7 pillars (`formal/`, `scripts/verify-lean.sh`, `.github/workflows/formal-verify.yml`, `test/conformance/lean_conformance_test.go`), eliminated all 6 core coverage exemptions (`>= 95%` on every core package), raised CI repo-wide coverage floor to `>= 95%`, and optimized GitHub descriptions and 20-topic SEO sets for both repos |
 | 7 | 2026-12-25 | Merged PR #311 and tagged `v0.0.20` (38/38 CI green, 33 required status checks on `main`), configured and dry-run verified `ROUSSEAU_LICENSE_PUBKEYS` (`51861034386`), backfilled `v0.0.19` release notes (`--verify` green on both `v0.0.19` and `v0.0.20`), recorded `D5`–`D7` (0 open decisions), and synced `rousseau-agent.github.io` (10.0 engineering / 10.0 Repository Standard) |

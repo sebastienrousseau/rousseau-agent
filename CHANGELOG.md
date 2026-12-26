@@ -15,6 +15,22 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+## [v0.0.24]
+
+- **Builder Image Fix (`docker/Dockerfile.builder`):** Added `libffi-dev`
+  and `libyaml-dev` to the system toolchain packages so `mise ruby@3.3`
+  source builds (`fiddle` and `psych` extensions via `ruby-build`) succeed
+  on Ubuntu 26.04.
+- **OpenSSF Best Practices (CII) Passing Badge & Scorecard (`8.8 / 10`):**
+  Earned the OpenSSF Best Practices Passing badge (`18737`,
+  <https://www.bestpractices.dev/projects/18737>), added the badge to
+  `README.md`, and recorded the updated `8.8 / 10` live OpenSSF Scorecard
+  score (`CII-Best-Practices` `5/10`) in `docs/IMPLEMENTATION-PLAN.md`
+  (Plan v10).
+- **Release Notes Hardening (`scripts/release-notes.sh`):** Normalised any
+  em dashes (`U+2014`) in auto-generated PR titles and highlights to ASCII
+  hyphens so `verify-release` never fails on upstream PR title punctuation.
+
 ## [v0.0.23]
 
 - **Supply-Chain Pinning (OpenSSF Scorecard `Pinned-Dependencies`):**
