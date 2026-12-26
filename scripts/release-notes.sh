@@ -62,10 +62,11 @@ generate_notes() {
   changes="$(gh api -X POST "repos/${REPO}/releases/generate-notes" \
     -f tag_name="$tag" -f previous_tag_name="$prev" --jq '.body' \
     | sed -n '/^## What'\''s Changed/,/^\*\*Full Changelog\*\*/p' \
-    | sed '$d')"
+    | sed '$d' \
+    | sed 's/—/-/g')"
 
   printf '## Highlights ⭐️\n\n'
-  cat "$highlights"
+  sed 's/—/-/g' "$highlights"
   printf '\n%s\n\n## Checksums\n\nSHA-256 of every asset attached to this release:\n\n```text\n' "$changes"
   cat "$checksums"
   printf '```\n\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' "$REPO" "$prev" "$tag"

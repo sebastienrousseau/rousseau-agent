@@ -51,6 +51,8 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
       ninja-build \
       pkg-config \
       libssl-dev \
+      libffi-dev \
+      libyaml-dev \
       `# --- interpreters not covered by mise ---` \
       lua5.4 \
       php-cli \
