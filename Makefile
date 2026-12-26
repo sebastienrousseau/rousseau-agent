@@ -1,7 +1,7 @@
 .PHONY: help setup build go-install test test-race lint vet vuln check clean tidy fmt bench fuzz \
         image image-base image-builder image-daemon image-distroless image-lite \
         images quadlet-install quadlet-status deploy container-check cover cover-html cover-gate \
-        complexity complexity-baseline filesize filesize-baseline install-test
+        complexity complexity-baseline filesize filesize-baseline install-test verify-lean
 
 BIN         := bin/rousseau
 PKG         := ./...
@@ -81,6 +81,9 @@ depcheck: ## Providers and stores must not depend on internal/agent
 
 install-test: ## Offline tests for scripts/install.sh (signature failure paths)
 	@bash scripts/install_test.sh
+
+verify-lean: ## Build and verify all Lean 4 formal proofs (zero sorry / zero custom axioms)
+	@bash scripts/verify-lean.sh
 
 check: vet depcheck install-test lint complexity filesize test-race vuln ## Full quality gate
 

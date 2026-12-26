@@ -33,23 +33,15 @@ fi
 # Format: one entry per line, TAB-separated: <package>\t<reason>
 # Everything after the first field until end-of-line is the reason.
 #
-# Two classes of exemption live here:
+# Only uncoverable func main() entrypoints live here: coverage is not
+# merged from re-exec'd subprocesses and os.Exit terminates the test
+# binary. Reaching main() would require a `var exit = os.Exit`
+# indirection in every file — worse for readers than the missing
+# statement is worth. The bodies of these packages ARE covered —
+# main() is one statement calling run(), and run() is tested directly.
 #
-#   1. Uncoverable func main(): coverage is not merged from re-exec'd
-#      subprocesses and os.Exit terminates the test binary. Reaching
-#      main() would require a `var exit = os.Exit` indirection in
-#      every file — worse for readers than the missing statement is
-#      worth. The bodies of these packages ARE covered — main() is
-#      one statement calling run(), and run() is tested directly.
-#
-#   2. Structural gaps under active work: packages where the coverage
-#      floor is genuinely lower today because of an identified,
-#      documented reason (live-service test surface, interactive
-#      subprocess, go:embed loader with OS-error branches, etc). Each
-#      such entry names the specific paths that are gapped and links
-#      to the roadmap wave that closes it. These are NOT "silence the
-#      warning" exemptions — they are contract commitments to grind
-#      the gap in a specific future wave.
+# Every core library and CLI package enforces the >= PKG_MIN floor
+# with ZERO exemptions.
 #
 # An exemption at or above PKG_MIN is flagged as stale (see below).
 # An unlisted package that drops below PKG_MIN fails the gate.
@@ -63,12 +55,6 @@ examples/embed-identity	capped by an uncoverable func main()
 examples/embed-integrations	capped by an uncoverable func main()
 examples/embed-recall	capped by an uncoverable func main()
 examples/embed-subagent	capped by an uncoverable func main()
-internal/state/postgres	live-PG-only paths; sqlite mirror has full branch coverage; grinding requires expanded testcontainers matrix (Wave-2 storage-layer refactor)
-internal/state/sqlite	FTS5 vector-blend + schema-migration corruption paths; grind planned as part of the storage-layer refactor (Wave-2)
-internal/transport	whatsmeow/signal-cli/Discord-Gateway dial-failure branches need dedicated network fakes; ~5pp gap tracked for Wave-2 hardening
-internal/cli	Cobra RunE closures that shell out to an interactive TUI (chat, whatsapp QR pairing) are not reachable via go test; ~3pp gap
-internal/agent/opa	OPA policy invalid-rego surface produces WASM compile errors on a fail-safe path; broken-policy fixture harness pending (Wave-2)
-internal/skills/bundle	packaged-resource go:embed loader; the ~6pp gap is OS-file-error branches that require injecting a broken filesystem
 EOF
 )
 

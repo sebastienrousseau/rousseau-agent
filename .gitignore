@@ -43,3 +43,6 @@ RELEASE_v*.md
 
 # Stale build artefact of examples/embed-a2a; never intended to be tracked.
 /embed-a2a
+
+# Lean 4 build cache
+/formal/.lake/

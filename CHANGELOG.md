@@ -15,6 +15,24 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+## [v0.0.22]
+
+- **Formal Verification (Lean 4.37.1):** Added pure Lean 4 formal proof
+  suite under `formal/` (`51` machine-checked theorems across 7 pillars:
+  `Functionalities`, `Speed`, `Performance`, `Resilience`, `Stability`,
+  `Security`, and `Efficiency`; zero external dependencies, zero `sorry`,
+  zero custom axioms), `scripts/verify-lean.sh`, `make verify-lean`,
+  `.github/workflows/formal-verify.yml` (SHA-256 verified Lean 4.37.1
+  toolchain), and `test/conformance/lean_conformance_test.go` cross-checking
+  production Go packages against every formally proved invariant.
+- **Zero Core Coverage Exemptions:** Eliminated all 6 remaining core
+  package coverage exemptions in `scripts/coverage-gate.sh`
+  (`internal/agent/opa` 97.5%, `internal/skills/bundle` 100.0%,
+  `internal/transport` 96.1%, `internal/state/sqlite` 95.4%,
+  `internal/cli` 95.0%, `internal/state/postgres` 95.7% without live
+  Postgres), raising the repo-wide coverage floor in CI to `>= 95%`
+  with `>= 95%` enforced across every core package.
+
 ## [v0.0.21]
 
 - **Licensing (D1 / P0.14):** First release built with the production

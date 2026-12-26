@@ -23,6 +23,7 @@ published at <https://rousseau-agent.com>.
 
 - [Security Policy](../SECURITY.md)
 - [Sandbox Architecture](security/sandbox.md)
+- [Formal Verification (Lean 4)](../formal/README.md)
 - [Verifying Releases, Tags & Signatures](VERIFYING.md)
 - [Incident Postmortems](incidents/README.md)
 - [High-Availability PostgreSQL](HA_POSTGRES.md)
