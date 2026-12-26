@@ -4,7 +4,7 @@
 cognit	20	a2a	decodeDataURI	internal/a2a/fetch.go
 cognit	17	a2a	VerifyAgentCard	internal/a2a/sign.go
 cognit	18	agent	(*Agent).DecideExternal	internal/agent/external.go
-cognit	34	agent	(*Agent).turnWithStats	internal/agent/agent.go
+cognit	30	agent	(*Agent).turnWithStats	internal/agent/agent.go
 cognit	50	agent	checkValue	internal/agent/structured.go
 cognit	16	agent	lastUserText	internal/agent/recall.go
 cognit	20	agent	(*LLMCompressor).summarise	internal/agent/compressor.go
@@ -64,7 +64,7 @@ cognit	17	whatsapp	(*Client).Start	internal/transport/whatsapp/client.go
 cognit	23	whatsapp	Dispatch	internal/transport/whatsapp/dispatch.go
 cyclo	14	a2a	decodeDataURI	internal/a2a/fetch.go
 cyclo	11	a2a	VerifyAgentCard	internal/a2a/sign.go
-cyclo	16	agent	(*Agent).turnWithStats	internal/agent/agent.go
+cyclo	15	agent	(*Agent).turnWithStats	internal/agent/agent.go
 cyclo	28	agent	checkValue	internal/agent/structured.go
 cyclo	15	agent	Decide	internal/agent/decide.go
 cyclo	12	agent	(*FTSRecall).SystemAppendix	internal/agent/recall.go

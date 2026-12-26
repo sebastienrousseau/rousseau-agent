@@ -251,16 +251,14 @@ RUN set -eu \
  && mise reshim \
  && mise ls --installed
 
-# Python tooling that the fleet's 45 Python repos expect (pre-commit,
-# semgrep). Installed with --user into the (now writable) home rather
-# than system-wide, from a fully hashed lock (L-28): every package,
-# transitive ones included, must match a recorded SHA-256. --no-deps
-# because the lock overrides semgrep's exact pins on mcp and
-# opentelemetry (advised versions; see the file's header): the file is
-# the complete resolved tree, so pip has nothing left to resolve.
+# Python tooling that the fleet's 45 Python repos expect (pre-commit).
+# semgrep was removed from the builder image per decision D6 to eliminate
+# recurring transitive CVE pin churn. Installed with --user into the (now
+# writable) home rather than system-wide, from a fully hashed lock (L-28):
+# every package, transitive ones included, must match a recorded SHA-256.
 COPY --chown=rousseau:rousseau docker/requirements-builder.txt /tmp/requirements-builder.txt
 RUN set -eu \
- && python3 -m pip install --no-cache-dir --user --require-hashes --no-deps \
+ && python3 -m pip install --no-cache-dir --user --require-hashes \
       -r /tmp/requirements-builder.txt \
  && rm -f /tmp/requirements-builder.txt \
  && echo "pip --user install OK"
