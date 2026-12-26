@@ -130,10 +130,34 @@ RUN echo "apk refresh: ${APK_REFRESH}" \
 # npm itself is upgraded first: the copy bundled with the node base
 # image carries vulnerable dependencies (brace-expansion, pacote,
 # sigstore, ip-address, picomatch) that fail the image's CVE gate.
+# Both tarballs are fetched from registry.npmjs.org and verified against
+# recorded SHA-256 sums instead of running unpinned `npm install -g`.
 ARG NPM_VERSION=12.2.3
-RUN npm install -g npm@${NPM_VERSION} && npm --version
+ARG NPM_SHA256=fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897
 ARG PNPM_VERSION=12.15.0
-RUN npm install -g pnpm@${PNPM_VERSION} && pnpm --version
+ARG PNPM_SHA256=f5173f6127cc505cdb36ec17719fe54a8511c6fd8560c7ceb4bf7c73e3b4458b
+RUN set -eu; \
+    root="$(npm root -g)"; \
+    tmp=$(mktemp -d); \
+    curl -fsSL -o "$tmp/npm.tgz" \
+      "https://registry.npmjs.org/npm/-/npm-${NPM_VERSION}.tgz"; \
+    echo "${NPM_SHA256}  $tmp/npm.tgz" | sha256sum -c -; \
+    rm -rf "$root/npm"; mkdir -p "$root/npm"; \
+    tar -xzf "$tmp/npm.tgz" -C "$root/npm" --strip-components=1; \
+    chmod 0755 "$root/npm/bin/npm-cli.js" "$root/npm/bin/npx-cli.js"; \
+    ln -sfn ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm; \
+    ln -sfn ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx; \
+    curl -fsSL -o "$tmp/pnpm.tgz" \
+      "https://registry.npmjs.org/pnpm/-/pnpm-${PNPM_VERSION}.tgz"; \
+    echo "${PNPM_SHA256}  $tmp/pnpm.tgz" | sha256sum -c -; \
+    rm -rf "$root/pnpm"; mkdir -p "$root/pnpm"; \
+    tar -xzf "$tmp/pnpm.tgz" -C "$root/pnpm" --strip-components=1; \
+    for b in pnpm pn pnpx pnx; do \
+      chmod 0755 "$root/pnpm/$b"; \
+      ln -sfn "../lib/node_modules/pnpm/$b" "/usr/local/bin/$b"; \
+    done; \
+    rm -rf "$tmp"; \
+    npm --version; pnpm --version
 # npm 12.2.3 and pnpm 12.15.0 each bundle tar 7.5.22. Both ask for a
 # range that accepts 7.5.24 (npm ^7.5.22, pnpm's bundled node-gyp
 # ^7.5.4), the patch release fixing
@@ -214,11 +238,26 @@ RUN set -eu; \
 # Install the claude CLI, pinned to the version the policy bridge
 # (PreToolUse hook via --settings) was verified against. Bump only
 # after re-checking that a denied tool call is blocked.
+# Fetched directly from the platform musl tarball on registry.npmjs.org
+# and verified against its recorded SHA-256 sum, avoiding both unpinned
+# `npm install -g` and postinstall script execution.
 ARG CLAUDE_VERSION=2.1.285
-# npm 12 blocks install scripts unless allowlisted; claude-code's
-# postinstall fetches its native binary, so allow exactly that package.
-RUN npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@${CLAUDE_VERSION} \
- && node --version && claude --version
+ARG CLAUDE_SHA256_X64=7cabccb1f5bb95092fc1ef335292076a077318ae9b4a89f66740e8909ad73f27
+ARG CLAUDE_SHA256_ARM64=5c0017d0e0b9518417dfbf419d04d20c7637ee885600a63ea041e0ff57e4b0eb
+RUN set -eu; \
+    case "$(uname -m)" in \
+      x86_64)  arch=x64;   sum="$CLAUDE_SHA256_X64" ;; \
+      aarch64) arch=arm64; sum="$CLAUDE_SHA256_ARM64" ;; \
+      *) echo "unsupported arch $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    tmp=$(mktemp -d); \
+    curl -fsSL -o "$tmp/claude.tgz" \
+      "https://registry.npmjs.org/@anthropic-ai/claude-code-linux-${arch}-musl/-/claude-code-linux-${arch}-musl-${CLAUDE_VERSION}.tgz"; \
+    echo "${sum}  $tmp/claude.tgz" | sha256sum -c -; \
+    tar -xzf "$tmp/claude.tgz" -C "$tmp" package/claude; \
+    install -m 0755 "$tmp/package/claude" /usr/local/bin/claude; \
+    rm -rf "$tmp"; \
+    node --version && claude --version
 
 # Non-root user. UID/GID 1000 lines up with the typical single-user
 # host so bind-mounts inherit ownership without extra chowning in

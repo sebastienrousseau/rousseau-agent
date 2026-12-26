@@ -69,4 +69,8 @@ jobs:
           echo "::notice title=$out::${mb} MB"
 
       - name: Emit summary
-        run: echo "cross-arch build ok for ${{ matrix.goos }}/${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }}"
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+        run: echo "cross-arch build ok for ${GOOS}/${GOARCH}${GOARM:+v$GOARM}"

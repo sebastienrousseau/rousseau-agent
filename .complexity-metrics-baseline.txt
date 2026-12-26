@@ -2,7 +2,7 @@
 # tool<TAB>score<TAB>package<TAB>function<TAB>file
 # lines > 60 or halstead > 30. Shrink worst-first.
 lines	99	agent	(*Agent).recordReliabilitySamples	internal/agent/agent.go
-lines	108	agent	(*Agent).turnWithStats	internal/agent/agent.go
+lines	97	agent	(*Agent).turnWithStats	internal/agent/agent.go
 lines	68	agent	Decide	internal/agent/decide.go
 lines	68	agent	checkValue	internal/agent/structured.go
 lines	67	anthropic	(*Provider).Complete	internal/llm/anthropic/client.go
@@ -30,7 +30,6 @@ lines	62	cli	newSkillsSignCmd	internal/cli/skills.go
 lines	73	cli	newSlackCmd	internal/cli/slack.go
 lines	78	cli	newTelegramCmd	internal/cli/telegram.go
 lines	105	cli	newWhatsAppCmd	internal/cli/whatsapp.go
-lines	74	cli	startMCPClients	internal/cli/mcp_clients.go
 lines	83	client	(*Client).SubmitTask	internal/a2a/client/client.go
 lines	68	client	New	internal/mcp/client/client.go
 lines	61	cron	(*Scheduler).fire	internal/cron/scheduler.go

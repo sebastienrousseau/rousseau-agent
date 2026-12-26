@@ -15,6 +15,28 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+## [v0.0.23]
+
+- **Supply-Chain Pinning (OpenSSF Scorecard `Pinned-Dependencies`):**
+  Replaced all three unpinned `npm install -g` calls in `docker/Dockerfile`
+  (`npm@12.2.3`, `pnpm@12.15.0`, and `@anthropic-ai/claude-code@2.1.285`)
+  with direct SHA-256-verified registry tarball installs (including native
+  `x64`/`arm64` musl tarballs for `claude-code` with zero postinstall script
+  execution), and moved matrix variables into `env:` in
+  `.github/workflows/cross-arch.yml` so Scorecard's shell parser reports zero
+  errors.
+- **Builder Image Hardening (Decision D6):** Removed `semgrep` and its 6
+  transitive CVE override pins from `docker/requirements-builder.txt`
+  (shrinking from 76 packages / 1,214 lines to 11 SHA-256-locked `pre-commit`
+  packages / 133 lines) and dropped `--no-deps` from
+  `docker/Dockerfile.builder` so `pip install --require-hashes` validates
+  full dependency resolution.
+- **Baseline & Documentation Hygiene:** Tightened `.complexity-baseline.txt`,
+  `.complexity-metrics-baseline.txt` (removed stale `cli.startMCPClients`,
+  shrunk `(*Agent).turnWithStats`), and `.file-size-baseline.txt`
+  (`internal/agent/agent.go` `681 -> 672` lines); synced
+  `docs/IMPLEMENTATION-PLAN.md` (Plan v9) and package manifests to `v0.0.23`.
+
 ## [v0.0.22]
 
 - **Formal Verification (Lean 4.37.1):** Added pure Lean 4 formal proof
