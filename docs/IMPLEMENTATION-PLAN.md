@@ -3,19 +3,19 @@
 
 # rousseau-agent - Plan
 
-**Release v0.0.20 is merged and tagged (38/38 CI green, 33 required status checks on `main`), OpenSSF Scorecard is live at 8.7/10, `ROUSSEAU_LICENSE_PUBKEYS` is configured and verified live in Actions (`51861034386`), both `v0.0.19` and `v0.0.20` pass global release-note invariants, and `feat/v0.0.21` records decisions D5–D7 so zero open decisions remain.**
+**Release v0.0.21 is merged and tagged (shipping production `ROUSSEAU_LICENSE_PUBKEYS` and Plan v7 with 0 open decisions), and `feat/v0.0.22` adds a 51-theorem pure Lean 4.37.1 formal verification suite across 7 pillars (`formal/` + `test/conformance/`) and eliminates all 6 core coverage exemptions (`>= 95%` enforced across every core package).**
 
-This plan updates `sebastienrousseau/rousseau-agent` on `feat/v0.0.21` (above `main` `c0dd889`, signed tag `v0.0.20`) and its family member `sebastienrousseau/rousseau-agent.github.io` (`VERSION` 0.0.4) on 2026-12-25 against `REPO-STANDARD.md` and `AGENTS.md` section 13. With all 15 Plan 2 gaps closed in `v0.0.20`, `ROUSSEAU_LICENSE_PUBKEYS` configured and verified live in Actions (`release.yml` `dry-run` `51861034386`), `v0.0.19` release notes backfilled to match global invariants, `rousseau-agent.github.io` synced, and `D5`–`D7` settled, the repository holds **10.0 / 10 engineering** and **10.0 / 10 Repository Standard** with **0 open decisions**.
+This plan updates `sebastienrousseau/rousseau-agent` on `feat/v0.0.22` (above `main` `b59ee3b`, signed tag `v0.0.21`) and its family member `sebastienrousseau/rousseau-agent.github.io` (`VERSION` 0.0.4, merged at `80acede`) on 2026-12-26 against `REPO-STANDARD.md` and `AGENTS.md` section 13. The repository holds **10.0 / 10 engineering** and **10.0 / 10 Repository Standard** with **0 open decisions**, **0 core coverage exemptions**, and **51 machine-checked Lean 4 theorems**.
 
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
-| As of | 2026-12-25 |
-| Baseline | `sebastienrousseau/rousseau-agent` `feat/v0.0.21` (above `main` `c0dd889`, tag `v0.0.20`) |
+| As of | 2026-12-26 |
+| Baseline | `sebastienrousseau/rousseau-agent` `feat/v0.0.22` (above `main` `b59ee3b`, tag `v0.0.21`) |
 | Family | `rousseau-agent` (lead), `rousseau-agent.github.io` |
 | Owner | Sebastien Rousseau |
-| Next review | 2027-01-24 |
-| Plan version | 7 (history in section 14) |
+| Next review | 2027-01-25 |
+| Plan version | 8 (history in section 14) |
 | View | <https://claude.ai/artifact/QDFuv1wJzpwnTiwjwxJ7tX> |
 
 **Key Figures:**
@@ -303,8 +303,8 @@ The plan is complete when:
 
 | Repository | Role | Latest Release | Plan Coverage |
 | --- | --- | --- | --- |
-| `sebastienrousseau/rousseau-agent` | Lead | `v0.0.20` (2026-12-25, `main` `c0dd889`; `feat/v0.0.21` ready with `ROUSSEAU_LICENSE_PUBKEYS`) | This plan |
-| `sebastienrousseau/rousseau-agent.github.io` | Docs site (`rousseau-agent.com`) | `VERSION` 0.0.4 (synced to `v0.0.20` / Plan v7) | This plan |
+| `sebastienrousseau/rousseau-agent` | Lead | `v0.0.21` (2026-12-26, `main` `b59ee3b`; `feat/v0.0.22` adds Lean 4 formal proofs & zero core coverage exemptions) | This plan |
+| `sebastienrousseau/rousseau-agent.github.io` | Docs site (`rousseau-agent.com`) | `VERSION` 0.0.4 (merged at `80acede`) | This plan |
 
 ## 13. Sources
 
@@ -320,6 +320,7 @@ Repository facts verified on 2026-12-25 on `main` (`afad435`), `v0.0.19`, `feat/
 
 | Plan Version | Date | Change |
 | --- | --- | --- |
+| 8 | 2026-12-26 | Released signed `v0.0.21` (with embedded `ROUSSEAU_LICENSE_PUBKEYS`) and `rousseau-agent.github.io#5`; added 51-theorem pure Lean 4.37.1 formal verification suite across 7 pillars (`formal/`, `scripts/verify-lean.sh`, `.github/workflows/formal-verify.yml`, `test/conformance/lean_conformance_test.go`), eliminated all 6 core coverage exemptions (`>= 95%` on every core package), raised CI repo-wide coverage floor to `>= 95%`, and optimized GitHub descriptions and 20-topic SEO sets for both repos |
 | 7 | 2026-12-25 | Merged PR #311 and tagged `v0.0.20` (38/38 CI green, 33 required status checks on `main`), configured and dry-run verified `ROUSSEAU_LICENSE_PUBKEYS` (`51861034386`), backfilled `v0.0.19` release notes (`--verify` green on both `v0.0.19` and `v0.0.20`), recorded `D5`–`D7` (0 open decisions), and synced `rousseau-agent.github.io` (10.0 engineering / 10.0 Repository Standard) |
 | 6 | 2026-12-25 | Closed all 15 verified Plan 2 gaps on `feat/v0.0.20` (10.0 engineering / 10.0 Repository Standard) |
 | 5 | 2026-12-25 | Merged PR #309 and `rousseau-agent.github.io` PR #4, tagged signed `v0.0.18`, fixed v0.0.15 to v0.0.17 titles, verified live-host `D4`, shipped D1, D2, D3 and `P0.7` (`sandbox-smoke`) in `v0.0.19` (9.8 engineering / 10.0 Repository Standard) |

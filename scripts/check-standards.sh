@@ -62,6 +62,9 @@ required_files=(
   pkg/VERIFY.md
   scripts/license-dryrun-check.sh
   scripts/release-notes.sh
+  scripts/verify-lean.sh
+  formal/README.md
+  formal/RousseauFormal.lean
 )
 
 for f in "${required_files[@]}"; do
@@ -76,7 +79,7 @@ if grep -qE '^### v0\.' CHANGELOG.md; then
   echo "standards: FAIL CHANGELOG.md still nests ### v0.x headings under Unreleased" >&2
   fail=1
 fi
-for tag in v0.0.21 v0.0.20 v0.0.19 v0.0.18 v0.0.17 v0.0.16 v0.0.15 v0.0.14 v0.0.13 v0.0.12 v0.0.1; do
+for tag in v0.0.22 v0.0.21 v0.0.20 v0.0.19 v0.0.18 v0.0.17 v0.0.16 v0.0.15 v0.0.14 v0.0.13 v0.0.12 v0.0.1; do
   if ! grep -qF "## [$tag]" CHANGELOG.md; then
     echo "standards: FAIL CHANGELOG.md missing ## [$tag]" >&2
     fail=1

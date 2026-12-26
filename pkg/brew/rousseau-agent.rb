@@ -4,7 +4,7 @@
 class RousseauAgent < Formula
   desc "Self-hosted governed AI agent daemon for regulated environments"
   homepage "https://rousseau-agent.com"
-  url "https://github.com/sebastienrousseau/rousseau-agent/archive/refs/tags/v0.0.21.tar.gz"
+  url "https://github.com/sebastienrousseau/rousseau-agent/archive/refs/tags/v0.0.22.tar.gz"
   license any_of: ["Apache-2.0", "MIT"]
   head "https://github.com/sebastienrousseau/rousseau-agent.git", branch: "main"
 

@@ -55,6 +55,25 @@ func TestValidate_RequiresName(t *testing.T) {
 	require.ErrorIs(t, b.Validate(), bundle.ErrMalformedManifest)
 }
 
+func TestValidate_MissingRequiredFields(t *testing.T) {
+	now := time.Now().UTC().Format(time.RFC3339)
+	cases := []struct {
+		name string
+		m    bundle.Manifest
+	}{
+		{"missing version", bundle.Manifest{Name: "n", Publisher: "p", PublishedAt: now, ContentSHA256: "x"}},
+		{"missing publisher", bundle.Manifest{Name: "n", Version: "1", PublishedAt: now, ContentSHA256: "x"}},
+		{"missing published_at", bundle.Manifest{Name: "n", Version: "1", Publisher: "p", ContentSHA256: "x"}},
+		{"missing content_sha256", bundle.Manifest{Name: "n", Version: "1", Publisher: "p", PublishedAt: now}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b := &bundle.Bundle{Manifest: tc.m}
+			require.ErrorIs(t, b.Validate(), bundle.ErrMalformedManifest)
+		})
+	}
+}
+
 func TestValidate_RejectsBadTimestamp(t *testing.T) {
 	b := &bundle.Bundle{Manifest: bundle.Manifest{
 		Name: "n", Version: "1", Publisher: "p",

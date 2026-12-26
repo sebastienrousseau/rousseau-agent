@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+name: formal-verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lean4:
+    name: lean4 formal proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LEAN_VERSION: "4.37.1"
+      LEAN_TARBALL: "lean-4.37.1-linux.tar.zst"
+      LEAN_SHA256: "dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Verify toolchain version matches workflow pin
+        run: |
+          set -euo pipefail
+          got="$(tr -d '[:space:]' < formal/lean-toolchain)"
+          want="leanprover/lean4:v${LEAN_VERSION}"
+          if [ "$got" != "$want" ]; then
+            echo "::error::formal/lean-toolchain is '$got', expected '$want'"
+            exit 1
+          fi
+
+      - name: Install Lean 4.37.1 (SHA-256 verified)
+        run: |
+          set -euo pipefail
+          url="https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/${LEAN_TARBALL}"
+          curl -fsSL "$url" -o "/tmp/${LEAN_TARBALL}"
+          echo "${LEAN_SHA256}  /tmp/${LEAN_TARBALL}" | sha256sum -c -
+          mkdir -p /tmp/lean-toolchain
+          tar --zstd -xf "/tmp/${LEAN_TARBALL}" -C /tmp/lean-toolchain --strip-components=1
+          echo "/tmp/lean-toolchain/bin" >> "$GITHUB_PATH"
+
+      - name: Build and typecheck all Lean 4 proofs
+        run: |
+          set -euo pipefail
+          lean --version
+          bash scripts/verify-lean.sh

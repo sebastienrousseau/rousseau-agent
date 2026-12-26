@@ -261,3 +261,30 @@ default allow := true`,
 	assert.Equal(t, agent.DecisionDeny, decision)
 	assert.Contains(t, reason, "not an object")
 }
+
+func TestApprove_PolicyReturnsNoResultDenies(t *testing.T) {
+	app, err := opa.NewApprover(context.Background(), opa.Config{
+		Query: "data.nonexistent.pkg",
+		Policy: `package rousseau.authz
+import rego.v1
+default allow := true`,
+	}, agent.AllowAllApprover{})
+	require.NoError(t, err)
+
+	decision, reason := app.Approve(context.Background(), agent.ApprovalRequest{ToolName: "read"})
+	assert.Equal(t, agent.DecisionDeny, decision)
+	assert.Contains(t, reason, "returned no result")
+}
+
+func TestApprove_DenyWithEmptyReasonUsesDefault(t *testing.T) {
+	app, err := opa.NewApprover(context.Background(), opa.Config{
+		Policy: `package rousseau.authz
+import rego.v1
+default allow := false`,
+	}, agent.AllowAllApprover{})
+	require.NoError(t, err)
+
+	decision, reason := app.Approve(context.Background(), agent.ApprovalRequest{ToolName: "bash"})
+	assert.Equal(t, agent.DecisionDeny, decision)
+	assert.Equal(t, "governance: denied by policy", reason)
+}
