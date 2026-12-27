@@ -15,6 +15,21 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
 
 ## [Unreleased]
 
+## [v0.0.25]
+
+- **WhatsApp Protocol Refresh (`go.mau.fi/whatsmeow`):** Upgraded
+  `go.mau.fi/whatsmeow` from `v0.0.0-20260709092057-73fe7355f59f` to
+  `v0.0.0-20261222190848-64f7de68a738` (WhatsApp Web client version
+  `2.3000.1042386815` -> `2.3000.1060380832`, plus companion
+  `go.mau.fi/libsignal v0.2.3`, `go.mau.fi/util v0.12.0`, and
+  `github.com/coder/websocket v1.8.16`), resolving Meta `405 Client
+  outdated` rejections on QR pairing and reconnects.
+- **Test Alignment (`internal/transport/whatsapp/sender_wm_test.go`):**
+  Updated `TestWMSender_NotLoggedInSurfacesError` for `whatsmeow`'s
+  updated `SendChatPresence` guard ordering (`ErrNotConnected`).
+- **Release Metadata:** Bumped Helm chart `version` (`0.0.11 -> 0.0.12`),
+  `appVersion` (`v0.0.24 -> v0.0.25`), and `CITATION.cff` (`0.0.25`).
+
 ## [v0.0.24]
 
 - **Builder Image Fix (`docker/Dockerfile.builder`):** Added `libffi-dev`
