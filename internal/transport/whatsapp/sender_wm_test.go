@@ -46,7 +46,7 @@ func TestWMSender_NotLoggedInSurfacesError(t *testing.T) {
 
 	chat := types.JID{User: "15551234567", Server: types.DefaultUserServer}
 	assert.Error(t, s.SendText(context.Background(), chat, "hi"))
-	assert.ErrorIs(t, s.SendPresence(context.Background(), chat, types.ChatPresenceComposing), whatsmeow.ErrNotLoggedIn)
+	assert.ErrorIs(t, s.SendPresence(context.Background(), chat, types.ChatPresenceComposing), whatsmeow.ErrNotConnected)
 }
 
 func TestWMDownloader_NoURLPresent(t *testing.T) {

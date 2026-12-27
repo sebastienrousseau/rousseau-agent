@@ -11,8 +11,8 @@ authors:
 repository-code: "https://github.com/sebastienrousseau/rousseau-agent"
 url: "https://rousseau-agent.com"
 license: Apache-2.0 OR MIT
-version: "0.0.18"
-date-released: "2026-12-24"
+version: "0.0.25"
+date-released: "2026-12-27"
 keywords:
   - ai-agent
   - self-hosted
