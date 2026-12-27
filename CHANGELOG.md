@@ -21,14 +21,21 @@ messages follow Conventional Commits (`feat:`, `fix:`, `refactor:`,
   `go.mau.fi/whatsmeow` from `v0.0.0-20260709092057-73fe7355f59f` to
   `v0.0.0-20261222190848-64f7de68a738` (WhatsApp Web client version
   `2.3000.1042386815` -> `2.3000.1060380832`, plus companion
-  `go.mau.fi/libsignal v0.2.3`, `go.mau.fi/util v0.12.0`, and
-  `github.com/coder/websocket v1.8.16`), resolving Meta `405 Client
-  outdated` rejections on QR pairing and reconnects.
+  `go.mau.fi/libsignal v0.2.3` and `go.mau.fi/util v0.12.0`), resolving
+  Meta `405 Client outdated` rejections on QR pairing and reconnects.
+- **Dependency & CI Maintenance (Dependabot PRs #316-#321):** Upgraded
+  `modernc.org/sqlite` (`v1.61.0 -> v1.64.0`), `github.com/coder/websocket`
+  (`v1.8.15 -> v1.8.17`), `github.com/aws/aws-sdk-go-v2` (`v1.51.0 -> v1.51.2`),
+  `aws-sdk-go-v2/config` (`v1.34.1 -> v1.34.3`),
+  `aws-sdk-go-v2/service/bedrockruntime` (`v1.63.10 -> v1.66.3`),
+  `github.com/aws/smithy-go` (`v1.31.0 -> v1.32.1`), and
+  `golangci/golangci-lint-action` (`v9 -> v10.0.0`).
 - **Test Alignment (`internal/transport/whatsapp/sender_wm_test.go`):**
   Updated `TestWMSender_NotLoggedInSurfacesError` for `whatsmeow`'s
   updated `SendChatPresence` guard ordering (`ErrNotConnected`).
 - **Release Metadata:** Bumped Helm chart `version` (`0.0.11 -> 0.0.12`),
-  `appVersion` (`v0.0.24 -> v0.0.25`), and `CITATION.cff` (`0.0.25`).
+  `appVersion` (`v0.0.24 -> v0.0.25`), `README.md`, `CITATION.cff`, and
+  `pkg/{brew,aur,nix}` manifests to `v0.0.25`.
 
 ## [v0.0.24]
 
