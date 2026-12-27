@@ -14,7 +14,7 @@ require (
 	github.com/charmbracelet/bubbles v1.0.1
 	github.com/charmbracelet/bubbletea v1.3.11
 	github.com/charmbracelet/lipgloss v1.1.1
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/emersion/go-imap/v2 v2.0.0-beta.10
 	github.com/google/gofuzz v1.2.0
 	github.com/google/uuid v1.6.0
